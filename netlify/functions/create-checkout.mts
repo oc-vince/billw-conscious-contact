@@ -4,6 +4,7 @@ import {
   getBundle,
   priceOrder,
   variantName,
+  lineItemLabel,
   shipFromAddress,
   FILM_ADDON_CENTS,
   FILM_ADDON_NAME,
@@ -192,7 +193,7 @@ export default async (req: Request, _ctx: Context) => {
           currency: "usd",
           unit_amount: totals.productCents,
           product_data: {
-            name: `Christmas Bundle — ${bundle.name}`,
+            name: lineItemLabel(bundle),
             description: "Bill W. Conscious Contact",
           },
         },

@@ -124,6 +124,20 @@ export function variantName(bundle: Bundle, withFilm: boolean): string {
 }
 
 /**
+ * How the product is named to the customer — on the Stripe payment page,
+ * the Stripe receipt and the confirmation email.
+ *
+ * The DVD is not part of the bundle promotion, so it must never be
+ * prefixed as one. Defined here so Stripe and the email can't drift apart:
+ * they are the two places a buyer compares against their card statement.
+ */
+export function lineItemLabel(bundle: Bundle): string {
+  return bundle.id === "dvd"
+    ? "Bill W. Conscious Contact — DVD"
+    : `Christmas Bundle — ${bundle.name}`;
+}
+
+/**
  * Server-side order maths. The only place a total is ever computed.
  */
 export function priceOrder(bundle: Bundle, withFilm: boolean, shippingCents: number) {

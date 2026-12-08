@@ -1,4 +1,4 @@
-import { getBundle } from "./bundles.mts";
+import { getBundle, lineItemLabel } from "./bundles.mts";
 import { update, logEvent } from "./supabase.mts";
 
 /**
@@ -127,7 +127,8 @@ function addressLines(a: Record<string, string>): string[] {
 
 function customerHtml(order: OrderForEmail, coupon: CouponForEmail | null): string {
   const bundle = getBundle(order.product_type);
-  const bundleName = bundle?.name ?? order.product_type;
+  // Same label the customer saw on the Stripe page and their receipt.
+  const itemLabel = esc(bundle ? lineItemLabel(bundle) : order.product_type);
   const addr = addressLines(order.shipping_address).map(esc).join("<br>");
 
   const row = (label: string, note: string, amount: number) => `
@@ -187,7 +188,7 @@ function customerHtml(order: OrderForEmail, coupon: CouponForEmail | null): stri
           </p>
 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:Helvetica,Arial,sans-serif;">
-            ${row(`Christmas Bundle — ${bundleName}`, "Bill W. Conscious Contact", order.product_price)}
+            ${row(itemLabel, "Bill W. Conscious Contact", order.product_price)}
             ${
               order.film_coupon_selected
                 ? row("Film Access Coupon", "Digital access code", order.film_coupon_amount)
@@ -230,13 +231,17 @@ function customerHtml(order: OrderForEmail, coupon: CouponForEmail | null): stri
 
 function customerText(order: OrderForEmail, coupon: CouponForEmail | null): string {
   const bundle = getBundle(order.product_type);
+  // Hyphen rather than em dash: plain text renders more reliably as ASCII.
+  const itemLabelText = bundle
+    ? lineItemLabel(bundle).replace(" — ", " - ")
+    : order.product_type;
   const lines = [
     `Thank you, ${order.customer_name.split(" ")[0]}.`,
     ``,
     `Your order is confirmed and payment has been received.`,
     `Order reference: ${order.order_reference}`,
     ``,
-    `Christmas Bundle - ${bundle?.name ?? order.product_type}   ${money(order.product_price)}`,
+    `${itemLabelText}   ${money(order.product_price)}`,
   ];
   if (order.film_coupon_selected) {
     lines.push(`Film Access Coupon                      ${money(order.film_coupon_amount)}`);
