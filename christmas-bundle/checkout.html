@@ -420,25 +420,34 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <script>
   (function () {
     // Mirrors netlify/functions/_shared/bundles.mts — display only.
+    // Mirrors netlify/functions/_shared/bundles.mts — display only. The
+    // server re-derives every amount; nothing here is trusted.
     var BUNDLES = {
-      paperback_2:   { name: 'Two Paperbacks',            price: 4900, img: '../images/ChristmasBundle-2paperback.webp' },
-      kit_paperback: { name: 'Kitchen Table + Paperback', price: 9700, img: '../images/bundles/ChristmasBundle-PB+KT.webp' }
+      paperback_2:   { name: 'Two Paperbacks',            price: 4900, img: '../images/ChristmasBundle-2paperback.webp',   eyebrow: 'Holiday Bundle', back: '../christmas-bundle',  backLabel: 'Holiday Bundle page', film: true },
+      kit_paperback: { name: 'Kitchen Table + Paperback', price: 9700, img: '../images/bundles/ChristmasBundle-PB+KT.webp', eyebrow: 'Holiday Bundle', back: '../christmas-bundle',  backLabel: 'Holiday Bundle page', film: true },
+      dvd:           { name: 'DVD',                       price: 2000, img: '../images/Bill-W-DVD.webp',                    eyebrow: 'On DVD',         back: '../purchase#dvd',      backLabel: 'purchase page',       film: false }
     };
     var FILM_CENTS = 500;
 
     var params  = new URLSearchParams(location.search);
     var bundleId = params.get('bundle');
-    var withFilm = params.get('film') === '1';
     var bundle   = BUNDLES[bundleId];
 
     var fatal = document.getElementById('fatal');
     if (!bundle) {
       fatal.hidden = false;
-      fatal.innerHTML = 'We couldn\'t identify that bundle. ' +
-        '<a href="../christmas-bundle" style="color:var(--gold);">Return to the Christmas Bundle page</a> and choose again.';
+      fatal.innerHTML = 'We couldn\'t identify that product. ' +
+        '<a href="../purchase" style="color:var(--gold);">Return to the purchase page</a> and choose again.';
       document.getElementById('checkoutForm').hidden = true;
       return;
     }
+
+    // The film coupon is a property of the product, not of the URL.
+    var withFilm = bundle.film && params.get('film') === '1';
+
+    // Label the page for whatever is actually being bought.
+    var eyebrow = document.querySelector('.section-label');
+    if (eyebrow) eyebrow.textContent = bundle.eyebrow;
 
     var money = function (c) { return '$' + (c / 100).toFixed(2); };
     var shippingCents = null;

@@ -9,15 +9,16 @@
  * integer columns in Supabase.
  */
 
-export type BundleId = "paperback_2" | "kit_paperback";
+export type BundleId = "paperback_2" | "kit_paperback" | "dvd";
 
 export interface Parcel {
   length: string;
   width: string;
   height: string;
-  distance_unit: "in";
+  /** Shippo accepts either; the books are measured in inches, the DVD in cm. */
+  distance_unit: "in" | "cm";
   weight: string;
-  mass_unit: "lb";
+  mass_unit: "lb" | "kg";
 }
 
 export interface Bundle {
@@ -27,8 +28,14 @@ export interface Bundle {
   priceCents: number;
   /** Combined retail value, for display/receipts only. */
   retailCents: number;
-  /** Single parcel — neither bundle ships in more than one box. */
+  /** Single parcel — nothing here ships in more than one box. */
   parcel: Parcel;
+  /**
+   * Whether the $5 film coupon may be added. False for the DVD: the disc
+   * IS the film, so selling a streaming code alongside it makes no sense,
+   * and the browser must not be able to add one by passing film=1.
+   */
+  filmEligible: boolean;
 }
 
 /** Optional digital add-on. Digital: never affects parcels or shipping. */
@@ -49,6 +56,7 @@ export const BUNDLES: Record<BundleId, Bundle> = {
       weight: "2.5",
       mass_unit: "lb",
     },
+    filmEligible: true,
   },
   kit_paperback: {
     id: "kit_paperback",
@@ -63,12 +71,29 @@ export const BUNDLES: Record<BundleId, Bundle> = {
       weight: "2.5",
       mass_unit: "lb",
     },
+    filmEligible: true,
+  },
+  dvd: {
+    id: "dvd",
+    name: "DVD",
+    priceCents: 2000,
+    retailCents: 2000,
+    // One disc in a standard case with basic protective packaging.
+    parcel: {
+      length: "20",
+      width: "14",
+      height: "2",
+      distance_unit: "cm",
+      weight: "0.12",
+      mass_unit: "kg",
+    },
+    filmEligible: false,
   },
 };
 
 /** Narrowing guard — rejects anything not an exact known bundle id. */
 export function isBundleId(value: unknown): value is BundleId {
-  return value === "paperback_2" || value === "kit_paperback";
+  return value === "paperback_2" || value === "kit_paperback" || value === "dvd";
 }
 
 export function getBundle(value: unknown): Bundle | null {
@@ -91,6 +116,7 @@ export function getBundle(value: unknown): Bundle | null {
 const VARIANT_BASE: Record<BundleId, string> = {
   paperback_2: "two-paperbacks",
   kit_paperback: "kitchen-table-paperback",
+  dvd: "dvd",
 };
 
 export function variantName(bundle: Bundle, withFilm: boolean): string {

@@ -57,7 +57,10 @@ export default async (req: Request, _ctx: Context) => {
   const bundle = getBundle(payload?.bundle);
   if (!bundle) return json(400, { error: "Unknown bundle" });
 
-  const wantsFilm = payload?.film === true || payload?.film === "1";
+  // Honour the product's own rule, not the browser's claim: passing film=1
+  // for a product that can't carry one must not reserve a coupon or add $5.
+  const wantsFilm =
+    bundle.filmEligible && (payload?.film === true || payload?.film === "1");
 
   // ── 2. contact ───────────────────────────────────────────
   const firstName = str(payload?.firstName, 60);
