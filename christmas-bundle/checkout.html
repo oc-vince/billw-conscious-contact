@@ -429,8 +429,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     };
     var FILM_CENTS = 500;
 
-    var params  = new URLSearchParams(location.search);
-    var bundleId = params.get('bundle');
+    var params = new URLSearchParams(location.search);
+
+    // Two ways in. Clean per-product paths like /purchase/dvd/checkout are
+    // Netlify rewrites, so the browser keeps the pretty URL and the query
+    // string the rewrite target carries is NOT visible here — the product
+    // has to come from the path. The older ?bundle= form stays supported:
+    // it's in live Stripe cancel URLs and in links already out in the world.
+    var fromPath = location.pathname.match(/\/purchase\/([a-z0-9_]+)\/checkout\/?$/i);
+    var bundleId = (fromPath && fromPath[1].toLowerCase()) || params.get('bundle');
     var bundle   = BUNDLES[bundleId];
 
     var fatal = document.getElementById('fatal');

@@ -229,6 +229,24 @@ export default async (req: Request, _ctx: Context) => {
     });
 
     const origin = new URL(req.url).origin;
+
+    // Per-product URLs where they exist, so a DVD buyer never sees
+    // "christmas-bundle" in the address bar. The bundles keep their original
+    // paths: they are live, and changing them would break the cancel URL of
+    // any Stripe session already open in someone's browser.
+    const PRODUCT_PATHS: Record<string, { success: string; cancel: string }> = {
+      dvd: {
+        success: "/purchase/dvd/thank-you",
+        cancel: "/purchase/dvd/checkout",
+      },
+    };
+
+    const paths = PRODUCT_PATHS[bundle.id];
+    const successPath = paths?.success ?? "/christmas-bundle/order-confirmation";
+    const cancelPath =
+      paths?.cancel ??
+      `/christmas-bundle/checkout?bundle=${bundle.id}${wantsFilm ? "&film=1" : ""}`;
+
     const metadata = {
       order_id: order.id,
       order_reference: order.order_reference,
@@ -261,9 +279,9 @@ export default async (req: Request, _ctx: Context) => {
         // token, so a visitor editing this skews their own analytics and
         // nothing more.
         success_url:
-          `${origin}/christmas-bundle/order-confirmation` +
+          `${origin}${successPath}` +
           `?t=${accessToken}&bundle=${variantName(bundle, wantsFilm)}`,
-        cancel_url: `${origin}/christmas-bundle/checkout?bundle=${bundle.id}${wantsFilm ? "&film=1" : ""}`,
+        cancel_url: `${origin}${cancelPath}`,
         expires_at: Math.floor(Date.now() / 1000) + 30 * 60, // matches the coupon hold
       },
       { idempotencyKey: `order-${order.id}` }
