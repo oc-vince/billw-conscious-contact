@@ -359,6 +359,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     var token = new URLSearchParams(window.location.search).get('t');
 
+    // Label the page from the URL straight away. render() also sets this from
+    // the real order, but that only runs on a successful lookup — without it
+    // the loading and error states would sit under the wrong product name.
+    var PATH_EYEBROW = { dvd: 'DVD' };
+    function setEyebrow(text) {
+      Array.prototype.forEach.call(
+        document.querySelectorAll('.oc-eyebrow'),
+        function (el) { el.textContent = text; }
+      );
+    }
+    var fromPath = window.location.pathname.match(/\/purchase\/([a-z0-9_]+)\/thank-you\/?$/i);
+    if (fromPath) {
+      setEyebrow(PATH_EYEBROW[fromPath[1].toLowerCase()] || 'Your Order');
+    }
+
     function money(cents) {
       return '$' + (Number(cents || 0) / 100).toFixed(2);
     }
@@ -402,11 +417,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       // The DVD is not part of the Holiday Bundle, so it must not be
       // labelled as one anywhere the customer can see.
       var isDvd  = o.bundle.id === 'dvd';
-      // Both states carry the eyebrow; set every copy, not just the first.
-      Array.prototype.forEach.call(
-        document.querySelectorAll('.oc-eyebrow'),
-        function (el) { el.textContent = isDvd ? 'DVD' : 'Holiday Bundle'; }
-      );
+      setEyebrow(isDvd ? 'DVD' : 'Holiday Bundle');
 
       var itemLabel = isDvd
         ? 'Bill W. Conscious Contact — DVD'
