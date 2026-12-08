@@ -251,11 +251,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         <!-- ── 2. problem ── -->
         <div id="stateError" hidden>
-          <div class="section-label" style="justify-content: center;">Christmas Bundle</div>
+          <div class="section-label oc-eyebrow" style="justify-content: center;">Holiday Bundle</div>
           <h1 class="section-heading" style="text-align:center; font-size: clamp(1.6rem, 3.4vw, 2.4rem);">Order</h1>
           <div class="oc-err" id="errorMsg"></div>
           <div class="oc-actions">
-            <a href="/christmas-bundle.html" class="btn btn-outline">Back to the Bundle</a>
+            <a href="/purchase" class="btn btn-outline">Back to the Purchase Page</a>
             <a href="/contact.html" class="btn btn-outline">Contact Us</a>
           </div>
         </div>
@@ -263,7 +263,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <!-- ── 3. confirmed ── -->
         <div id="stateOk" hidden>
 
-          <div class="section-label" style="justify-content: center;">Christmas Bundle</div>
+          <div class="section-label oc-eyebrow" style="justify-content: center;">Holiday Bundle</div>
           <div class="oc-tick" aria-hidden="true">&#10003;</div>
           <h1 class="section-heading" style="text-align:center; font-size: clamp(1.6rem, 3.4vw, 2.4rem); margin-bottom:.4rem;">
             Thank you<span id="ocName"></span>.
@@ -399,7 +399,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       // ── items ──
       var lines = document.getElementById('ocLines');
       lines.textContent = '';
-      lines.appendChild(line('Christmas Bundle — ' + o.bundle.name, 'Bill W. Conscious Contact', o.amounts.product));
+      // The DVD is not part of the Holiday Bundle, so it must not be
+      // labelled as one anywhere the customer can see.
+      var isDvd  = o.bundle.id === 'dvd';
+      // Both states carry the eyebrow; set every copy, not just the first.
+      Array.prototype.forEach.call(
+        document.querySelectorAll('.oc-eyebrow'),
+        function (el) { el.textContent = isDvd ? 'DVD' : 'Holiday Bundle'; }
+      );
+
+      var itemLabel = isDvd
+        ? 'Bill W. Conscious Contact — DVD'
+        : 'Holiday Bundle — ' + o.bundle.name;
+      lines.appendChild(line(itemLabel, 'Bill W. Conscious Contact', o.amounts.product));
       if (o.filmSelected) {
         lines.appendChild(line('Film Access Coupon', 'Digital access code', o.amounts.film));
       }
