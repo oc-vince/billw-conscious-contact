@@ -1,0 +1,1607 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+  /* ── Podcast episode fields and the card preview ── */
+  .links { display: grid; gap: 8px; }
+  .link-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center; }
+  .link-row .in { min-width: 0; }
+  .lnk-del {
+    border: 1px solid var(--line); background: var(--surface); color: var(--fg-dim);
+    border-radius: var(--r); width: 36px; height: 36px; cursor: pointer; line-height: 1;
+  }
+  .lnk-del:hover { color: var(--danger); border-color: var(--danger); }
+  @media (max-width: 560px) { .link-row { grid-template-columns: 1fr auto; } }
+
+  /* The card preview mirrors the live page, which is dark. */
+  .card-prev { background: #141414; padding: 22px; border-radius: var(--r); }
+  .cp-group {
+    font-family: var(--disp); font-size: 19px; color: var(--gold);
+    margin: 0 0 10px;
+  }
+  .cp-card { border-top: 1px solid rgba(201,168,76,0.18); padding: 16px 0 4px; }
+  .cp-meta {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold); margin: 0 0 6px;
+  }
+  .cp-title {
+    font-family: var(--disp); font-size: 18px; line-height: 1.35;
+    color: var(--cream); margin: 0 0 7px;
+  }
+  .cp-summary { font-size: 14px; line-height: 1.6; color: rgba(245,240,230,0.75); margin: 0 0 10px; }
+  .cp-links { display: flex; flex-wrap: wrap; gap: 7px; }
+  .cp-btn {
+    display: inline-block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 7px 13px; border: 1px solid rgba(201,168,76,0.4); color: var(--gold);
+  }
+  .cp-btn.one { background: var(--gold); border-color: var(--gold); color: #0a0a0a; }
+  .cp-empty { color: rgba(245,240,230,0.4); font-size: 13px; }
+</style></head><body>
+<title>Content editor — prototype | Bill W. Conscious Contact</title>
+<meta name="claude:search" content="An interactive prototype of a content admin dashboard for the Bill W. Conscious Contact website, where a non-technical editor adds, edits and removes blog posts and podcast episodes. Shows a list of entries with draft and published states, an edit form with a rich-text body, image drop zone and publish date, and a live preview of the finished page. Nothing saves; it is a click-through mockup for approval, sometimes called a CMS admin panel or editor dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Cinzel:wght@500;600&display=swap">
+<style>
+  /* Layout: a working two-pane editor — entry list beside the form, stacking to one column on a phone. */
+  :root {
+    --bg:        #f4f3f0;
+    --surface:   #ffffff;
+    --surface-2: #faf9f6;
+    --line:      #e2ded4;
+    --line-soft: #ece8df;
+    --fg:        #22201c;
+    --fg-mid:    #5d584e;
+    --fg-dim:    #8b8479;
+    --accent:    #8a6d21;
+    --accent-bg: #f6efdb;
+    --ok:        #2f6b46;
+    --ok-bg:     #e4f0e8;
+    --warn:      #8a5a16;
+    --warn-bg:   #f8ecdb;
+    --danger:    #a33232;
+    --danger-bg: #f8e6e4;
+    --ink:       #0f0f0f;
+    --gold:      #c9a84c;
+    --cream:     #f5f0e6;
+    --ui:   "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --disp: "Cinzel", Georgia, serif;
+    --r: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#171614; --surface:#211f1c; --surface-2:#1a1917; --line:#35322c; --line-soft:#2a2823;
+      --fg:#ece7dc; --fg-mid:#b0a999; --fg-dim:#857f73;
+      --accent:#d8b65c; --accent-bg:#332c18;
+      --ok:#7dc49b; --ok-bg:#1d2d24; --warn:#dca75f; --warn-bg:#32271a;
+      --danger:#e08a84; --danger-bg:#331f1e;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#171614; --surface:#211f1c; --surface-2:#1a1917; --line:#35322c; --line-soft:#2a2823;
+    --fg:#ece7dc; --fg-mid:#b0a999; --fg-dim:#857f73;
+    --accent:#d8b65c; --accent-bg:#332c18;
+    --ok:#7dc49b; --ok-bg:#1d2d24; --warn:#dca75f; --warn-bg:#32271a;
+    --danger:#e08a84; --danger-bg:#331f1e;
+    color-scheme: dark;
+  }
+
+  body { background: var(--bg); color: var(--fg); font-family: var(--ui); line-height: 1.5; }
+  * { box-sizing: border-box; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  .wrap {
+    max-width: 1180px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 48px;
+  }
+
+  /* ── Prototype banner ── */
+  .flag {
+    background: var(--accent-bg); color: var(--accent);
+    border-bottom: 1px solid var(--line);
+    font-size: 0.78rem; font-weight: 500; letter-spacing: 0.01em;
+  }
+  .flag-in {
+    max-width: 1180px; margin: 0 auto; padding-block: 9px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+  }
+  .flag b { font-weight: 600; }
+  .flag span { color: var(--fg-mid); }
+
+  /* ── App bar ── */
+  .bar {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding-block: 18px 16px; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; flex-direction: column; gap: 1px; margin-right: auto; min-width: 0; }
+  .brand b { font-family: var(--disp); font-size: 1.02rem; font-weight: 600; letter-spacing: 0.04em; }
+  .brand small { color: var(--fg-dim); font-size: 0.74rem; }
+  .who { display: flex; align-items: center; gap: 9px; font-size: 0.8rem; color: var(--fg-mid); }
+  .av {
+    width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent-bg); color: var(--accent); font-size: 0.7rem; font-weight: 600;
+  }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 2px; padding-block: 18px 0; flex-wrap: wrap; }
+  .tab {
+    background: none; border: 1px solid transparent; border-bottom: none;
+    padding: 9px 15px; border-radius: var(--r) var(--r) 0 0; cursor: pointer;
+    font-size: 0.86rem; font-weight: 500; color: var(--fg-mid);
+  }
+  .tab[aria-selected="true"] { background: var(--surface); border-color: var(--line); color: var(--fg); }
+  .tab .n { color: var(--fg-dim); font-weight: 400; margin-left: 5px; font-variant-numeric: tabular-nums; }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0; }
+  @media (max-width: 860px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+
+  .pane {
+    background: var(--surface); border: 1px solid var(--line); min-width: 0;
+  }
+  .pane.list { border-radius: 0 var(--r) 0 0; }
+  @media (max-width: 860px) { .pane.list { border-radius: 0 var(--r) var(--r) var(--r); } }
+  .pane.edit { border-left: none; border-radius: 0 0 var(--r) 0; }
+  @media (max-width: 860px) { .pane.edit { border-left: 1px solid var(--line); border-radius: var(--r); margin-top: 18px; } }
+
+  .pane-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 13px 16px; border-bottom: 1px solid var(--line-soft);
+  }
+  .pane-head h2 {
+    margin: 0; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--fg-dim); margin-right: auto;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--fg);
+    padding: 7px 13px; border-radius: var(--r); cursor: pointer; font-size: 0.82rem; font-weight: 500;
+  }
+  .btn:hover { border-color: var(--fg-dim); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :root[data-theme="dark"] .btn.pri, :root:not([data-theme="light"]) .btn.pri { color: #1a1710; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .btn.pri { color: #fff; } }
+  .btn.pri:hover { filter: brightness(1.07); }
+  .btn.quiet { background: none; border-color: transparent; color: var(--fg-mid); padding-inline: 8px; }
+  .btn.quiet:hover { background: var(--surface-2); border-color: var(--line); }
+  .btn.dgr { color: var(--danger); }
+  .btn.sm { font-size: 0.76rem; padding: 5px 10px; }
+
+  /* ── Entry list ── */
+  .rows { max-height: 560px; overflow-y: auto; }
+  .row {
+    display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
+    padding: 13px 16px; background: none; border: none; border-bottom: 1px solid var(--line-soft);
+    cursor: pointer; min-width: 0;
+  }
+  .row:hover { background: var(--surface-2); }
+  .row[aria-current="true"] { background: var(--accent-bg); box-shadow: inset 3px 0 0 var(--accent); }
+  .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .row-title { font-size: 0.88rem; font-weight: 500; line-height: 1.35; }
+  .row-meta {
+    font-size: 0.74rem; color: var(--fg-dim); display: flex; gap: 8px; flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .thumb {
+    width: 46px; height: 46px; flex-shrink: 0; border-radius: 4px; object-fit: cover;
+    background: var(--surface-2); border: 1px solid var(--line-soft);
+  }
+
+  .pill {
+    font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 3px 7px; border-radius: 3px; white-space: nowrap; align-self: flex-start;
+  }
+  .pill.pub { background: var(--ok-bg); color: var(--ok); }
+  .pill.drf { background: var(--warn-bg); color: var(--warn); }
+  .pill.sch { background: var(--accent-bg); color: var(--accent); }
+
+  /* ── Editor form ── */
+  .form { padding: 16px; display: flex; flex-direction: column; gap: 15px; }
+  .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .fld > label { font-size: 0.75rem; font-weight: 600; color: var(--fg-mid); }
+  .fld .hint { font-size: 0.72rem; color: var(--fg-dim); }
+  .in {
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r);
+    padding: 9px 11px; font-size: 0.87rem; width: 100%; min-width: 0;
+  }
+  .in:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+
+  .slug {
+    display: flex; align-items: center; gap: 0; border: 1px solid var(--line);
+    border-radius: var(--r); background: var(--surface-2); overflow: hidden;
+  }
+  .slug .pre { padding: 9px 2px 9px 11px; font-size: 0.82rem; color: var(--fg-dim); white-space: nowrap; }
+  .slug input { border: none; background: none; padding: 9px 11px 9px 0; font-size: 0.87rem; min-width: 0; flex: 1; }
+  .slug input:focus { outline: none; }
+  .slug:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+  /* Image drop zone */
+  .drop {
+    border: 1.5px dashed var(--line); border-radius: var(--r); background: var(--surface-2);
+    padding: 16px; display: flex; gap: 13px; align-items: center; cursor: pointer; min-width: 0;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-bg); }
+  .drop img { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+  .drop-txt { min-width: 0; font-size: 0.8rem; color: var(--fg-mid); }
+  .drop-txt b { display: block; color: var(--fg); font-weight: 500; font-size: 0.84rem; }
+  .drop-txt span { font-size: 0.73rem; color: var(--fg-dim); }
+
+  /* Rich text */
+  .rt { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface-2); }
+  .rt-bar { display: flex; gap: 1px; padding: 5px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+  .rt-bar button {
+    border: none; background: none; width: 29px; height: 27px; border-radius: 4px; cursor: pointer;
+    font-size: 0.8rem; color: var(--fg-mid); display: grid; place-items: center;
+  }
+  .rt-bar button:hover { background: var(--line-soft); color: var(--fg); }
+  .rt-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .rt-body { padding: 11px; min-height: 148px; font-size: 0.87rem; outline: none; }
+  .rt-body:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .rt-body h2 { font-size: 1rem; margin: 0.9em 0 0.3em; }
+  .rt-body p { margin: 0 0 0.75em; }
+
+  .foot {
+    display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
+    padding: 13px 16px; border-top: 1px solid var(--line-soft); background: var(--surface-2);
+  }
+  .foot .sp { margin-left: auto; }
+  .saved { font-size: 0.75rem; color: var(--fg-dim); }
+
+  /* Confirm strip */
+  .confirm {
+    display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
+    padding: 11px 16px; background: var(--danger-bg); border-top: 1px solid var(--line-soft);
+    font-size: 0.82rem; color: var(--danger);
+  }
+  .confirm .sp { margin-left: auto; }
+
+  /* ── Preview ── */
+  .prev-shell { padding: 16px; }
+  .prev {
+    background: var(--ink); border-radius: var(--r); overflow: hidden; border: 1px solid #000;
+  }
+  .prev-bar {
+    display: flex; gap: 6px; align-items: center; padding: 8px 11px;
+    background: #191919; border-bottom: 1px solid #000;
+  }
+  .prev-bar i { width: 9px; height: 9px; border-radius: 50%; background: #3a3a3a; }
+  .prev-url {
+    margin-left: 6px; font-size: 0.68rem; color: #777; font-family: ui-monospace, Menlo, monospace;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  }
+  .prev-body { padding: 26px 22px 30px; }
+  .prev-kicker {
+    font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); margin-bottom: 11px;
+  }
+  .prev-h {
+    font-family: var(--disp); font-size: 1.5rem; font-weight: 600; color: var(--cream);
+    line-height: 1.25; margin: 0 0 9px; text-wrap: balance;
+  }
+  .prev-date { font-size: 0.76rem; color: rgba(245,240,230,0.5); margin-bottom: 18px; }
+  .prev-hero { width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 18px; border: 1px solid rgba(201,168,76,0.2); }
+  .prev-copy { font-size: 0.86rem; line-height: 1.8; color: rgba(245,240,230,0.82); }
+  .prev-copy h2 { font-family: var(--disp); font-size: 1rem; color: var(--cream); margin: 1.3em 0 0.4em; }
+  .prev-copy p { margin: 0 0 1em; }
+  .prev-embed {
+    border: 1px solid rgba(201,168,76,0.25); background: rgba(201,168,76,0.05);
+    padding: 15px; display: flex; gap: 12px; align-items: center; margin-bottom: 18px;
+  }
+  .prev-embed .play {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--gold);
+    display: grid; place-items: center; color: var(--gold); flex-shrink: 0; font-size: 0.75rem;
+  }
+  .prev-embed div { min-width: 0; font-size: 0.78rem; color: rgba(245,240,230,0.75); }
+  .prev-embed b { display: block; color: var(--cream); font-weight: 500; font-size: 0.84rem; }
+  .prev-draft {
+    background: var(--warn-bg); color: var(--warn); font-size: 0.74rem; font-weight: 500;
+    padding: 8px 11px; border-radius: 4px; margin-bottom: 13px;
+  }
+
+  /* ── Capability notes ── */
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 34px; }
+  @media (max-width: 760px) { .notes { grid-template-columns: 1fr; } }
+  .note { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 17px 18px; }
+  .note h3 { margin: 0 0 11px; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .note.can h3 { color: var(--ok); }
+  .note.cant h3 { color: var(--danger); }
+  .note ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 7px; }
+  .note li { font-size: 0.83rem; color: var(--fg-mid); }
+  .note li b { color: var(--fg); font-weight: 500; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    background: var(--fg); color: var(--bg); padding: 10px 18px; border-radius: 100px;
+    font-size: 0.82rem; font-weight: 500; z-index: 40; box-shadow: 0 6px 22px rgba(0,0,0,0.22);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .toast { animation: rise 0.22s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateX(-50%) translateY(7px); } }
+  }
+  .empty { padding: 34px 16px; text-align: center; color: var(--fg-dim); font-size: 0.85rem; }
+</style>
+
+<div class="flag"><div class="flag-in">
+  <b>Prototype</b>
+  <span>Click anything. Nothing saves, and no live site is touched — this is the shape of the dashboard, for approval before it gets built.</span>
+</div></div>
+
+<div class="wrap">
+
+  <div class="bar">
+    <div class="brand">
+      <b>Conscious Contact</b>
+      <small>Content editor</small>
+    </div>
+    <div class="who">
+      <span class="av">J</span>
+      <span>Jeanine &middot; signed in by email link</span>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-posts" aria-selected="true" aria-controls="pane-list">Blog posts <span class="n" id="n-posts">0</span></button>
+    <button class="tab" role="tab" id="tab-interviews" aria-selected="false" aria-controls="pane-list">Interviews <span class="n" id="n-interviews">0</span></button>
+    <button class="tab" role="tab" id="tab-talks" aria-selected="false" aria-controls="pane-list">A.A. Talks <span class="n" id="n-talks">0</span></button>
+  </div>
+
+  <div class="panes">
+    <section class="pane list" id="pane-list" role="tabpanel" aria-labelledby="tab-posts">
+      <div class="pane-head">
+        <h2 id="list-h">All blog posts</h2>
+        <button class="btn pri sm" id="btn-new">+ New</button>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <section class="pane edit">
+      <div class="pane-head">
+        <h2 id="edit-h">Edit entry</h2>
+        <span class="saved" id="saved-note">Last saved 14 Dec, 4:12 pm</span>
+      </div>
+
+      <div class="form" id="form">
+        <div class="fld">
+          <label for="f-title">Title</label>
+          <input class="in" id="f-title" type="text" placeholder="Give this entry a headline">
+        </div>
+
+        <div class="fld" id="fld-slug">
+          <label for="f-slug">Web address</label>
+          <div class="slug">
+            <span class="pre" id="slug-pre">billwconsciouscontact.com/blog/</span>
+            <input id="f-slug" type="text" placeholder="made-from-the-title">
+          </div>
+          <span class="hint">Filled in from the title. Change it only if you need to.</span>
+        </div>
+
+        <div class="fld" id="fld-hero">
+          <label for="f-hero">Main image</label>
+          <div class="drop" id="drop">
+            <img id="hero-img" alt="" hidden>
+            <div class="drop-txt">
+              <b id="drop-b">Drop an image here, or click to choose one</b>
+              <span id="drop-s">JPG or PNG &middot; it gets resized for you</span>
+            </div>
+          </div>
+          <input type="file" id="f-hero" accept="image/*" hidden>
+        </div>
+
+        <div class="fld" id="fld-show" hidden>
+          <label for="f-show">Show or event</label>
+          <input class="in" id="f-show" type="text" placeholder="e.g. The Cup of Joe Show — or Sedona, Arizona, 2026">
+          <span class="hint">Shown in gold above the title on the page.</span>
+        </div>
+
+        <div class="fld" id="fld-group" hidden>
+          <label for="f-group">Section</label>
+          <select class="in" id="f-group">
+            <option>A.A. history</option>
+            <option>Speaker talks</option>
+            <option>Workshops and retreats with Bill C. and Matthew M.</option>
+          </select>
+          <span class="hint">Which heading this talk sits under.</span>
+        </div>
+
+        <div class="fld" id="fld-len" hidden>
+          <label for="f-len">Length</label>
+          <input class="in" id="f-len" type="text" placeholder="e.g. 1 hr 17 min">
+        </div>
+
+        <div class="fld" id="fld-summary" hidden>
+          <label for="f-summary">Short summary <span class="hint" style="text-transform:none;letter-spacing:0">— optional</span></label>
+          <textarea class="in" id="f-summary" rows="2" placeholder="One or two sentences. Leave empty and the card just shows the title."></textarea>
+        </div>
+
+        <div class="fld" id="fld-links" hidden>
+          <label>Buttons</label>
+          <div class="links" id="links"></div>
+          <button class="btn sm" type="button" id="btn-add-link" style="margin-top:8px">+ Add a button</button>
+          <span class="hint">The first button is gold, the rest outlined. Use for YouTube, Spotify, Apple, XA-Speakers, or Part 1, Part 2 and so on.</span>
+        </div>
+
+        <div class="fld" id="fld-body">
+          <label for="f-body">Body</label>
+          <div class="rt">
+            <div class="rt-bar">
+              <button type="button" data-cmd="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+              <button type="button" data-cmd="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+              <button type="button" data-cmd="h2" title="Heading" aria-label="Heading">H</button>
+              <button type="button" data-cmd="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">&#8226;</button>
+              <button type="button" data-cmd="createLink" title="Link" aria-label="Link">&#128279;</button>
+              <button type="button" data-cmd="undo" title="Undo" aria-label="Undo">&#8630;</button>
+            </div>
+            <div class="rt-body" id="f-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Body"></div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="fld">
+            <label for="f-date">Publish date</label>
+            <input class="in" id="f-date" type="date">
+          </div>
+          <div class="fld">
+            <label for="f-status">Status</label>
+            <select class="in" id="f-status">
+              <option value="draft">Draft — only you can see it</option>
+              <option value="published">Published — live on the site</option>
+              <option value="scheduled">Scheduled — goes live on the date</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <button class="btn pri" id="btn-save">Save</button>
+        <button class="btn" id="btn-pub">Publish</button>
+        <span class="sp"></span>
+        <button class="btn quiet dgr" id="btn-del">Remove</button>
+      </div>
+
+      <div class="confirm" id="confirm" hidden>
+        <span id="confirm-txt">Remove this entry?</span>
+        <span class="sp"></span>
+        <button class="btn sm" id="btn-cancel">Keep it</button>
+        <button class="btn sm dgr" id="btn-really">Remove</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="pane" style="border-radius: var(--r); margin-top: 18px;">
+    <div class="pane-head"><h2>What the page will look like</h2></div>
+    <div class="prev-shell">
+      <div class="prev">
+        <div class="prev-bar">
+          <i></i><i></i><i></i>
+          <span class="prev-url" id="prev-url">billwconsciouscontact.com/blog/</span>
+        </div>
+        <div class="prev-body" id="prev-article">
+          <div class="prev-draft" id="prev-draft" hidden>Draft — this is what it will look like once published. Nobody else can see it yet.</div>
+          <div class="prev-kicker" id="prev-kicker">Blog</div>
+          <h3 class="prev-h" id="prev-title">Untitled</h3>
+          <div class="prev-date" id="prev-date"></div>
+          <img class="prev-hero" id="prev-hero" alt="" hidden>
+          <div class="prev-copy" id="prev-copy"></div>
+        </div>
+        <div class="card-prev" id="prev-card" hidden>
+          <div class="cp-group" id="cp-group" hidden></div>
+          <div class="cp-card">
+            <p class="cp-meta" id="cp-meta"></p>
+            <h3 class="cp-title" id="cp-title">Untitled</h3>
+            <p class="cp-summary" id="cp-summary" hidden></p>
+            <div class="cp-links" id="cp-links"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="notes">
+    <div class="note can">
+      <h3>What this gives Jeanine</h3>
+      <ul>
+        <li><b>Add, edit and remove</b> blog posts and podcast episodes, including the three press articles already on the site once they are moved across.</li>
+        <li><b>Email-link sign-in.</b> She types her address, clicks the link, she's in. No password to forget.</li>
+        <li><b>Draft, preview, publish.</b> Nothing goes live until she chooses. Scheduled entries appear on the date by themselves.</li>
+        <li><b>Images by drag and drop</b>, resized on upload. She never sees a file path or a web address.</li>
+        <li><b>Podcasts by link.</b> She pastes the Apple or Spotify episode address; no audio files, no hosting cost.</li>
+        <li><b>Real pages.</b> Each entry becomes a proper page that Google indexes and that shows a title and image when shared on Facebook.</li>
+        <li><b>Undo by history.</b> Every change is kept, so a removed entry can be brought back.</li>
+      </ul>
+    </div>
+    <div class="note cant">
+      <h3>What it won't do</h3>
+      <ul>
+        <li><b>Edit the main pages.</b> The homepage, film, book and purchase pages stay hand-built. Bringing them in means rebuilding each as a template.</li>
+        <li><b>Change prices or buy buttons.</b> Those stay in Stripe and in the code, deliberately.</li>
+        <li><b>Design new layouts.</b> She fills in a fixed shape. Anything beyond it is a development job.</li>
+        <li><b>Publish instantly to a preview link</b> without the site rebuilding first — expect under a minute.</li>
+        <li><b>Work offline.</b> It's a web dashboard and needs a connection.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  /* PROTOTYPE ONLY. Nothing is saved and nothing is sent anywhere —
+     every change lives in this browser tab until you reload. */
+
+  var IMG_A = "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#2b2a26"/><circle cx="160" cy="74" r="30" fill="#4a4740"/><path d="M96 180c12-38 36-56 64-56s52 18 64 56z" fill="#4a4740"/></svg>');
+  var IMG_B = "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#242a2e"/><rect x="40" y="46" width="240" height="88" fill="#3a434a"/><circle cx="160" cy="90" r="22" fill="#c9a84c" opacity=".5"/></svg>');
+  var IMG_C = "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#2e2a24"/><rect x="104" y="30" width="112" height="128" fill="#4a4036"/><rect x="118" y="48" width="84" height="6" fill="#c9a84c" opacity=".6"/></svg>');
+
+  var data = {
+    posts: [
+      { id: 1, title: "A Life of Conscious Contact: AA Co-Founder Bill W's Journey Through Consciousness",
+        slug: "a-life-of-conscious-contact", date: "2026-09-11", status: "published", hero: IMG_B,
+        body: "<p>Every so often, a story comes along that inspires the masses. This is true to the story and life of AA co-founder Bill Wilson.</p><h2>One conscious moment</h2><p>Having struggled with addiction for a large part of his life, it took one conscious moment to flip the script and rewrite his narrative.</p>" },
+      { id: 2, title: "Award-Winning Documentary Bill W. Conscious Contact Now a Book",
+        slug: "bill-w-documentary-now-a-book", date: "2026-05-25", status: "published", hero: IMG_C,
+        body: "<p>For ninety years, members of Alcoholics Anonymous have quietly felt that the Twelve Steps were divinely inspired. Now, in his own words, the author confirms it.</p>" },
+      { id: 3, title: "Notes from the Akron screening",
+        slug: "notes-from-the-akron-screening", date: "2026-12-18", status: "scheduled", hero: IMG_A,
+        body: "<p>A full house at the Highland Square Theatre, and a long conversation afterwards about the Eleventh Step.</p>" },
+      { id: 4, title: "What Jay found in the Stepping Stones archive",
+        slug: "stepping-stones-archive", date: "2026-12-14", status: "draft", hero: "",
+        body: "<p>Draft notes — still checking dates against the correspondence.</p>" }
+    ],
+    interviews: [
+      {
+            "id": 200,
+            "title": "Beyond the Awakening: Bill Wilson’s Conscious Contact",
+            "show": "The Cup of Joe Show",
+            "len": "1 hr 17 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=6V5lBchgS9U"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-12-10"
+      },
+      {
+            "id": 201,
+            "title": "What Does Conscious Contact Look Like?",
+            "show": "Sober Readings with Scott Hayes",
+            "len": "1 hr 3 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=29CpYJWRe5U"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-11-28"
+      },
+      {
+            "id": 202,
+            "title": "Jay Stinnett on A.A. and Spiritual Awakening",
+            "show": "Barbara DeLong",
+            "len": "1 hr",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=tQMzwT_w1Co"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-11-16"
+      },
+      {
+            "id": 203,
+            "title": "Jay Stinnett, Producer of Bill W. Conscious Contact",
+            "show": "Mental Obsession Discussion Podcast",
+            "len": "1 hr 50 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=J-avb661Bso"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-11-04"
+      },
+      {
+            "id": 204,
+            "title": "A Life of Conscious Contact: Bill W.’s Journey Through Consciousness",
+            "show": "The Inner Well Podcast",
+            "len": "47 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=3RcEgVZw-Gw"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-10-23"
+      },
+      {
+            "id": 205,
+            "title": "Conscious Contact: The Seekers, with Bill Schaberg",
+            "show": "3 Legacies Recovery Recordings",
+            "len": "1 hr 15 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=HpBUWX_uYL4"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-10-11"
+      },
+      {
+            "id": 206,
+            "title": "The Inner Shift That Ends the Need to Escape",
+            "show": "The Hopeaholics Podcast",
+            "len": "1 hr 45 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=j7LgcDPih0I"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-09-29"
+      },
+      {
+            "id": 207,
+            "title": "Producer Jay Stinnett on Bill W. Conscious Contact",
+            "show": "Wildsound Festival",
+            "len": "32 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=X20zUnhsP98"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-09-17"
+      },
+      {
+            "id": 208,
+            "title": "Interview with Jay Stinnett, producer of Bill W. Conscious Contact",
+            "show": "Take 12 Recovery Radio",
+            "len": "1 hr 17 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=vqCvxa62XJo"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-09-05"
+      },
+      {
+            "id": 209,
+            "title": "Jay Stinnett, Producer of Bill W. Conscious Contact, Part 1",
+            "show": "3 Legacies Recovery Recordings",
+            "len": "1 hr 17 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=CnA1ntyqD34"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-08-24"
+      },
+      {
+            "id": 210,
+            "title": "Bill Wilson: Conscious Contact",
+            "show": "Recovery Reimagined",
+            "len": "39 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=KGtStRsuDks"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-08-12"
+      },
+      {
+            "id": 211,
+            "title": "Jung, Addiction and the Shadow Self, with David E. Schoen",
+            "show": "Recovery Reimagined",
+            "len": "53 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=sxA5xsetfe4"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-07-31"
+      },
+      {
+            "id": 212,
+            "title": "Highlights from a Conversation with Jay Stinnett",
+            "show": "Wainwright House Reflections",
+            "len": "9 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=LDadgn0XVjY"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-07-19"
+      },
+      {
+            "id": 213,
+            "title": "The Jungian Thread",
+            "show": "Recovery Reimagined",
+            "len": "1 hr 3 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=ELEz9hPen54"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-07-07"
+      },
+      {
+            "id": 214,
+            "title": "Emotional Sobriety: Our Way of Life",
+            "show": "Recovery Reimagined",
+            "len": "40 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=TpUAsL-xiF4"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-06-25"
+      },
+      {
+            "id": 215,
+            "title": "White Light Experiences and the Educational Variety",
+            "show": "Here’s Tom with the Weather",
+            "len": "1 hr 13 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=NdTpNDhe78o"
+                  }
+            ],
+            "status": "draft",
+            "date": "2026-06-13"
+      }
+],
+    talks: [
+      {
+            "id": 300,
+            "title": "How A.A. Really Started (3 parts)",
+            "show": "South Bay Roundup, 2000",
+            "len": "3 hr 30 min",
+            "summary": "The Oxford Group, William James and how A.A. began.",
+            "links": [
+                  {
+                        "label": "Part 1",
+                        "url": "https://www.youtube.com/watch?v=Nc43bQcd3nc"
+                  },
+                  {
+                        "label": "Part 2",
+                        "url": "https://www.youtube.com/watch?v=zwohhiy-wn8"
+                  },
+                  {
+                        "label": "Part 3",
+                        "url": "https://www.youtube.com/watch?v=NDRRXOTmTYg"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-12-10",
+            "group": "A.A. history"
+      },
+      {
+            "id": 301,
+            "title": "The Coolest Books in Dr. Bob’s Library, with Gail L.",
+            "show": "A.A. History",
+            "len": "57 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=4G6WKIRA1qU"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-11-20",
+            "group": "A.A. history"
+      },
+      {
+            "id": 302,
+            "title": "History workshop",
+            "show": "Gopher State Roundup, Minneapolis, 2018",
+            "len": "1 hr 2 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=kQJ03I97EUs"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-10-31",
+            "group": "A.A. history"
+      },
+      {
+            "id": 303,
+            "title": "History workshop",
+            "show": "Men Among Men Conference, Reykjavik, Iceland, 2007",
+            "len": "1 hr 16 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=1999"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-10-11",
+            "group": "A.A. history"
+      },
+      {
+            "id": 304,
+            "title": "The Akron Miracle",
+            "show": "Unity Day Conference, Indianapolis, 2008",
+            "len": "1 hr 7 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=2328"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-09-21",
+            "group": "A.A. history"
+      },
+      {
+            "id": 305,
+            "title": "Varieties of Spiritual Experiences: James, Jung, Shoemaker & You",
+            "show": "Indianapolis, 2008",
+            "len": "1 hr 3 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=2330"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-09-01",
+            "group": "A.A. history"
+      },
+      {
+            "id": 306,
+            "title": "How the Hermosa Beach Men’s Stag Group Broke Up, with Bill C.",
+            "show": "History Convention, Phoenix, 2007",
+            "len": "1 hr 8 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=4185"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-08-12",
+            "group": "A.A. history"
+      },
+      {
+            "id": 307,
+            "title": "In Love and Service",
+            "show": "Sedona, Arizona, 2026",
+            "len": "1 hr 39 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=CjFj0uoWvoM"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-07-23",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 308,
+            "title": "Sustainable Spirituality",
+            "show": "3 Legacies Recovery Recordings, 2025",
+            "len": "56 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=KwHXT7Jkr80"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-07-03",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 309,
+            "title": "Big Deep South Convention",
+            "show": "New Orleans, 2016",
+            "len": "52 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=vnLqX7lTsBw"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-06-13",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 310,
+            "title": "Soffgruppen Speaker Convention (6 parts)",
+            "show": "Stockholm, Sweden, 2014",
+            "len": "About 5 hr 45 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Part 1 on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=3658"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-05-24",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 311,
+            "title": "Brentwood Beginners Workshop",
+            "show": "Los Angeles, 2014",
+            "len": "48 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=3732"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-05-04",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 312,
+            "title": "How Spiritual Experiences Transform Alcoholics",
+            "show": "Fellowship of the Spirit South, Lafayette, 2011",
+            "len": "58 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=XkPPBSGwBXA"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-04-14",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 313,
+            "title": "Why the Spiritual Power Comes From Amends",
+            "show": "Thailand Roundup, Pattaya, 2011",
+            "len": "1 hr 2 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=tCdp2304hmE"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-03-25",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 314,
+            "title": "The Way of Life Speakers Meeting",
+            "show": "Goleta, California, 2008",
+            "len": "44 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=2361"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-03-05",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 315,
+            "title": "Tumbleweed Conference",
+            "show": "Hobbs, New Mexico, 2006",
+            "len": "1 hr 8 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=kVleBcxO-tI"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-02-13",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 316,
+            "title": "Sponsorship Saved My Life",
+            "show": "Sponsorship Conference, Tacoma, 2005",
+            "len": "1 hr 6 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=jOK9-VCH4E4"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-01-24",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 317,
+            "title": "Third Tradition Speakers Meeting",
+            "show": "Studio City, California, 2005",
+            "len": "45 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=1099"
+                  }
+            ],
+            "status": "published",
+            "date": "2026-01-04",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 318,
+            "title": "Proud That I Haven’t Had a Drink All Day",
+            "show": "Odomtology 12-Step Recovery Media",
+            "len": "51 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=dfGuH__oY3Y"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-12-15",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 319,
+            "title": "Practicing These Principles",
+            "show": "Odomtology 12-Step Recovery Media",
+            "len": "3 hr 54 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=NNJMX21uTAg"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-11-25",
+            "group": "Speaker talks"
+      },
+      {
+            "id": 320,
+            "title": "Kitchen Table A.A. (10 parts)",
+            "show": "New Orleans, 2016",
+            "len": "About 10 hr",
+            "summary": "How we ended up in A.A., meeting our sponsors, A.A.’s first 78 members, and the fruits of sponsorship.",
+            "links": [
+                  {
+                        "label": "Part 1 on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=3968"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-11-05",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 321,
+            "title": "Kitchen Table A.A.",
+            "show": "Odomtology 12-Step Recovery Media",
+            "len": "5 hr 9 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=ks7ILwfBuBE"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-10-16",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 322,
+            "title": "Kitchen Table A.A.",
+            "show": "Sober Speak, episode 175",
+            "len": "1 hr 25 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=wgVv8gNAgZU"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-09-26",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 323,
+            "title": "Big Easy Retreat (8 parts)",
+            "show": "Feliciano, Louisiana, 2015",
+            "len": "About 8 hr",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Part 1 on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=4240"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-09-06",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 324,
+            "title": "Kitchen Table A.A. with Gumbo",
+            "show": "New Orleans, 2009",
+            "len": "1 hr 3 min",
+            "summary": "The importance of sponsorship.",
+            "links": [
+                  {
+                        "label": "Listen on XA-Speakers",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=3205"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-08-17",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 325,
+            "title": "Living Fearlessly Men’s Retreat",
+            "show": "Estes Park, Colorado, 2008",
+            "len": "Part 1: 1 hr 12 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Part 1",
+                        "url": "https://www.youtube.com/watch?v=ag4yP_AdzRs"
+                  },
+                  {
+                        "label": "Part 4",
+                        "url": "https://www.youtube.com/watch?v=28I9IxYqUOE"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-07-28",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 326,
+            "title": "Has A.A. Lost Its Edge?, with Bill C.",
+            "show": "South Bay Roundup, 2008",
+            "len": "1 hr 14 min",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Watch on YouTube",
+                        "url": "https://www.youtube.com/watch?v=dR0Obu_Wf8s"
+                  }
+            ],
+            "status": "published",
+            "date": "2025-07-08",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      },
+      {
+            "id": 327,
+            "title": "Men Among Men Conference: home group, sponsorship and Q&A",
+            "show": "Reykjavik, Iceland, 2007",
+            "len": "1 hr",
+            "summary": "",
+            "links": [
+                  {
+                        "label": "Home group",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=2001"
+                  },
+                  {
+                        "label": "Sponsorship",
+                        "url": "https://xa-speakers.org/pafiledb.php?action=file&id=2009"
+                  }
+            ],
+            "status": "draft",
+            "date": "2025-06-18",
+            "group": "Workshops and retreats with Bill C. and Matthew M."
+      }
+]
+  };
+
+  var GROUPS = ["A.A. history", "Speaker talks", "Workshops and retreats with Bill C. and Matthew M."];
+  var kind = "posts";
+  var curId = data.posts[0].id;
+  var nextId = 900;
+  var toastTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var isPod = function () { return kind === "interviews" || kind === "talks"; };
+  var list = function () { return data[kind]; };
+  var cur = function () {
+    var a = list();
+    for (var i = 0; i < a.length; i++) { if (a[i].id === curId) return a[i]; }
+    return null;
+  };
+
+  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+
+  function slugify(s) {
+    return (s || "").toLowerCase().replace(/&[a-z]+;/g, " ")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  }
+
+  function niceDate(iso) {
+    if (!iso) return "";
+    var p = iso.split("-");
+    var m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return Number(p[2]) + " " + m[Number(p[1]) - 1] + " " + p[0];
+  }
+
+  function toast(msg) {
+    var old = document.querySelector(".toast");
+    if (old) old.remove();
+    if (toastTimer) clearTimeout(toastTimer);
+    var t = document.createElement("div");
+    t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+    document.body.appendChild(t);
+    toastTimer = setTimeout(function () { t.remove(); }, 2100);
+  }
+
+  function pill(s) {
+    if (s === "published") return '<span class="pill pub">Live</span>';
+    if (s === "scheduled") return '<span class="pill sch">Scheduled</span>';
+    return '<span class="pill drf">Draft</span>';
+  }
+
+  /* ── list ──────────────────────────────────────────────────────── */
+  function renderList() {
+    $("n-posts").textContent = data.posts.length;
+    $("n-interviews").textContent = data.interviews.length;
+    $("n-talks").textContent = data.talks.length;
+    $("list-h").textContent =
+      kind === "posts" ? "All blog posts" :
+      kind === "interviews" ? "All interviews" : "All A.A. talks";
+
+    var a = list().slice().sort(function (x, y) { return y.date < x.date ? -1 : 1; });
+    var box = $("rows");
+    if (!a.length) {
+      box.innerHTML = '<div class="empty">Nothing here yet. Choose <b>+ New</b> to add the first one.</div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < a.length; i++) {
+      var e = a[i];
+      var sub = isPod() ? (e.show || "No show name yet") : (e.slug || "no-address");
+      html += '<button class="row" type="button" data-id="' + e.id + '" aria-current="' + (e.id === curId) + '">' +
+        (e.hero ? '<img class="thumb" src="' + e.hero + '" alt="">' : '<span class="thumb"></span>') +
+        '<span class="row-main">' +
+          '<span class="row-title">' + esc(e.title || "Untitled") + '</span>' +
+          '<span class="row-meta"><span>' + niceDate(e.date) + '</span><span>&middot;</span><span>' + esc(sub) + '</span></span>' +
+        '</span>' + pill(e.status) + '</button>';
+    }
+    box.innerHTML = html;
+  }
+
+  /* ── buttons repeater ──────────────────────────────────────────── */
+  function renderLinks(links) {
+    var box = $("links");
+    box.innerHTML = "";
+    (links || []).forEach(function (l, i) {
+      var row = document.createElement("div");
+      row.className = "link-row";
+      row.innerHTML =
+        '<input class="in lnk-label" type="text" value="' + esc(l.label) + '" placeholder="Button label" aria-label="Button label">' +
+        '<input class="in lnk-url" type="url" value="' + esc(l.url) + '" placeholder="https://" aria-label="Button address">' +
+        '<button class="lnk-del" type="button" title="Remove this button" aria-label="Remove this button" data-i="' + i + '">&times;</button>';
+      box.appendChild(row);
+    });
+  }
+
+  function readLinks() {
+    var out = [];
+    var rows = $("links").querySelectorAll(".link-row");
+    for (var i = 0; i < rows.length; i++) {
+      var label = rows[i].querySelector(".lnk-label").value.trim();
+      var url = rows[i].querySelector(".lnk-url").value.trim();
+      if (label || url) out.push({ label: label, url: url });
+    }
+    return out;
+  }
+
+  /* ── form ──────────────────────────────────────────────────────── */
+  function loadForm() {
+    var e = cur();
+    var pod = isPod();
+    $("fld-show").hidden = !pod;
+    $("fld-len").hidden = !pod;
+    $("fld-summary").hidden = !pod;
+    $("fld-links").hidden = !pod;
+    $("fld-group").hidden = kind !== "talks";
+    $("fld-hero").hidden = pod;
+    $("fld-body").hidden = pod;
+    $("fld-slug").hidden = pod;
+    $("slug-pre").textContent = "billwconsciouscontact.com/blog/";
+    $("edit-h").textContent = e ? "Edit entry" : "New entry";
+
+    if (!e) return;
+    $("f-title").value = (e.title || "").replace(/&amp;/g, "&");
+    $("f-slug").value = e.slug || "";
+    $("f-date").value = e.date || "";
+    $("f-status").value = e.status;
+    $("f-body").innerHTML = e.body || "";
+    $("f-show").value = e.show || "";
+    $("f-len").value = e.len || "";
+    $("f-summary").value = e.summary || "";
+    if (kind === "talks") $("f-group").value = e.group || GROUPS[0];
+    renderLinks(e.links);
+    $("hero-img").hidden = !e.hero;
+    if (e.hero) $("hero-img").src = e.hero;
+    $("drop-b").textContent = e.hero ? "Image added" : "Drop an image here, or click to choose one";
+    $("drop-s").textContent = e.hero ? "Click to swap it for another" : "JPG or PNG \u00b7 it gets resized for you";
+    $("confirm").hidden = true;
+    renderPreview();
+  }
+
+  function pull() {
+    var e = cur();
+    if (!e) return;
+    e.title = $("f-title").value || "Untitled";
+    e.date = $("f-date").value;
+    e.status = $("f-status").value;
+    if (isPod()) {
+      e.show = $("f-show").value;
+      e.len = $("f-len").value;
+      e.summary = $("f-summary").value;
+      e.links = readLinks();
+      if (kind === "talks") e.group = $("f-group").value;
+    } else {
+      e.slug = $("f-slug").value;
+      e.body = $("f-body").innerHTML;
+    }
+  }
+
+  /* ── preview ───────────────────────────────────────────────────── */
+  function renderPreview() {
+    var pod = isPod();
+    $("prev-article").hidden = pod;
+    $("prev-card").hidden = !pod;
+    $("prev-url").textContent = pod
+      ? "billwconsciouscontact.com/podcasts"
+      : "billwconsciouscontact.com/blog/" + ($("f-slug").value || "");
+
+    if (!pod) {
+      var status = $("f-status").value;
+      $("prev-kicker").textContent = "Blog";
+      $("prev-title").textContent = $("f-title").value || "Untitled";
+      $("prev-date").textContent = niceDate($("f-date").value) + (status === "scheduled" ? " \u00b7 goes live that morning" : "");
+      $("prev-draft").hidden = status === "published";
+      var hero = $("hero-img");
+      $("prev-hero").hidden = hero.hidden || !hero.src;
+      if (!hero.hidden) $("prev-hero").src = hero.src;
+      $("prev-copy").innerHTML = $("f-body").innerHTML || "<p>The body text appears here as you type.</p>";
+      return;
+    }
+
+    var g = $("cp-group");
+    if (kind === "talks") { g.hidden = false; g.textContent = $("f-group").value; }
+    else g.hidden = true;
+
+    var meta = $("f-show").value || "Show or event";
+    if ($("f-len").value) meta += " \u00b7 " + $("f-len").value;
+    $("cp-meta").textContent = meta;
+    $("cp-title").textContent = $("f-title").value || "Untitled";
+
+    var s = $("f-summary").value.trim();
+    $("cp-summary").hidden = !s;
+    $("cp-summary").textContent = s;
+
+    var links = readLinks();
+    var box = $("cp-links");
+    if (!links.length) {
+      box.innerHTML = '<span class="cp-empty">Add a button and it appears here.</span>';
+    } else {
+      box.innerHTML = links.map(function (l, i) {
+        return '<span class="cp-btn' + (i === 0 ? " one" : "") + '">' + esc(l.label || "Button") + '</span>';
+      }).join("");
+    }
+  }
+
+  /* ── tabs ──────────────────────────────────────────────────────── */
+  function setKind(k) {
+    kind = k;
+    ["posts", "interviews", "talks"].forEach(function (x) {
+      $("tab-" + x).setAttribute("aria-selected", String(x === k));
+    });
+    $("pane-list").setAttribute("aria-labelledby", "tab-" + k);
+    var a = list().slice().sort(function (x, y) { return y.date < x.date ? -1 : 1; });
+    curId = a.length ? a[0].id : 0;
+    renderList(); loadForm();
+  }
+  ["posts", "interviews", "talks"].forEach(function (k) {
+    $("tab-" + k).addEventListener("click", function () { pull(); setKind(k); });
+  });
+
+  /* ── rows ──────────────────────────────────────────────────────── */
+  $("rows").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".row");
+    if (!b) return;
+    pull();
+    curId = Number(b.getAttribute("data-id"));
+    renderList(); loadForm();
+  });
+
+  /* ── new ───────────────────────────────────────────────────────── */
+  $("btn-new").addEventListener("click", function () {
+    pull();
+    var today = new Date().toISOString().slice(0, 10);
+    var e = isPod()
+      ? { id: ++nextId, title: "", show: "", len: "", summary: "", links: [{ label: "Watch on YouTube", url: "" }],
+          group: GROUPS[0], date: today, status: "draft", hero: "" }
+      : { id: ++nextId, title: "", slug: "", date: today, status: "draft", hero: "", body: "" };
+    list().unshift(e);
+    curId = e.id;
+    renderList(); loadForm();
+    $("f-title").focus();
+    toast(isPod() ? "New episode started — it will sit at the top" : "New draft started");
+  });
+
+  /* ── field wiring ──────────────────────────────────────────────── */
+  $("f-title").addEventListener("input", function () {
+    var e = cur();
+    if (!isPod() && e && (!e.slug || e.slug === slugify(e.title))) $("f-slug").value = slugify($("f-title").value);
+    pull(); renderList(); renderPreview();
+  });
+  ["f-slug", "f-date", "f-status", "f-show", "f-len", "f-summary", "f-group"].forEach(function (id) {
+    $(id).addEventListener("input", function () { pull(); renderList(); renderPreview(); });
+    $(id).addEventListener("change", function () { pull(); renderList(); renderPreview(); });
+  });
+  $("f-body").addEventListener("input", function () { pull(); renderPreview(); });
+
+  $("links").addEventListener("input", function () { pull(); renderPreview(); });
+  $("links").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".lnk-del");
+    if (!b) return;
+    var e = cur(); if (!e) return;
+    e.links = readLinks();
+    e.links.splice(Number(b.getAttribute("data-i")), 1);
+    renderLinks(e.links); renderPreview();
+  });
+  $("btn-add-link").addEventListener("click", function () {
+    var e = cur(); if (!e) return;
+    e.links = readLinks();
+    e.links.push({ label: "", url: "" });
+    renderLinks(e.links);
+    var rows = $("links").querySelectorAll(".lnk-label");
+    if (rows.length) rows[rows.length - 1].focus();
+    renderPreview();
+  });
+
+  /* ── rich text (blog only) ─────────────────────────────────────── */
+  $("f-body").parentNode.querySelector(".rt-bar").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    var cmd = b.getAttribute("data-cmd");
+    $("f-body").focus();
+    try {
+      if (cmd === "h2") document.execCommand("formatBlock", false, "h2");
+      else if (cmd === "createLink") {
+        var sel = String(window.getSelection() || "");
+        if (!sel) { toast("Select some words first, then add the link"); return; }
+        document.execCommand("createLink", false, "https://billwconsciouscontact.com/");
+        toast("Link added \u2014 the real editor asks you for the address");
+      } else document.execCommand(cmd, false, null);
+    } catch (err) { /* prototype only */ }
+    pull(); renderPreview();
+  });
+
+  /* ── image drop (blog only) ────────────────────────────────────── */
+  var drop = $("drop");
+  function takeFile(f) {
+    if (!f || !/^image\//.test(f.type)) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var e = cur(); if (!e) return;
+      e.hero = r.result;
+      $("hero-img").src = r.result; $("hero-img").hidden = false;
+      $("drop-b").textContent = "Image added";
+      $("drop-s").textContent = "Click to swap it for another";
+      renderList(); renderPreview();
+    };
+    r.readAsDataURL(f);
+  }
+  drop.addEventListener("click", function () { $("f-hero").click(); });
+  drop.addEventListener("dragover", function (ev) { ev.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+  drop.addEventListener("drop", function (ev) {
+    ev.preventDefault(); drop.classList.remove("over");
+    takeFile(ev.dataTransfer.files && ev.dataTransfer.files[0]);
+  });
+  $("f-hero").addEventListener("change", function (ev) { takeFile(ev.target.files && ev.target.files[0]); });
+
+  /* ── save / publish / remove ───────────────────────────────────── */
+  $("btn-save").addEventListener("click", function () {
+    pull(); renderList(); renderPreview();
+    $("saved-note").textContent = "Saved just now";
+    toast("Saved — nothing is sent anywhere in this demo");
+  });
+  $("btn-pub").addEventListener("click", function () {
+    $("f-status").value = "published";
+    pull(); renderList(); renderPreview();
+    toast("Published — it would appear on the page within a minute");
+  });
+  $("btn-del").addEventListener("click", function () { $("confirm").hidden = false; });
+  $("btn-cancel").addEventListener("click", function () { $("confirm").hidden = true; });
+  $("btn-really").addEventListener("click", function () {
+    var a = list();
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id === curId) { a.splice(i, 1); break; }
+    }
+    curId = a.length ? a[0].id : 0;
+    $("confirm").hidden = true;
+    renderList(); loadForm();
+    toast("Removed — the real dashboard keeps a copy you can restore");
+  });
+
+  renderList(); loadForm();
+})();
+</script>
+
+</body></html>
