@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <title>New press entry — Bill W. Conscious Contact</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/bwcc-admin/admin.css">
+
+  <style>
+    /* Two columns: the article on the left, everything about the article
+     * on the right. The sidebar is fixed-width rather than a percentage
+     * so its fields stay usable on a wide monitor instead of stretching. */
+    .edit-wrap { display:grid; grid-template-columns:minmax(0,1fr) 320px;
+                 gap:1.25rem; max-width:1500px; margin:0 auto; padding:1.25rem 1.5rem 5rem; }
+    @media (max-width:1040px) { .edit-wrap { grid-template-columns:1fr; } }
+
+    .body-col .panel-head { position:sticky; top:0; z-index:5; background:var(--panel-2); }
+    .body-col .inner { padding:1.15rem; }
+
+    /* The sidebar follows you down a long article. */
+    .side { position:sticky; top:1.25rem; display:grid; gap:1rem; align-content:start; }
+    @media (max-width:1040px) { .side { position:static; } }
+    .side .box { border:1px solid var(--line); background:var(--panel-2); }
+    .side .box-head { padding:.75rem 1rem; border-bottom:1px solid var(--line);
+                      font-size:.62rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+    .side .box-body { padding:.9rem 1rem; display:grid; gap:.85rem; }
+    .side .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+    .side .row .btn { flex:1 1 auto; }
+
+    .title-in { width:100%; padding:.85rem .95rem; background:rgba(255,255,255,.04);
+                border:1px solid rgba(201,168,76,.22); color:var(--cream);
+                font-family:Cinzel,Georgia,serif; font-size:1.35rem; line-height:1.3; }
+    .title-in:focus { outline:none; border-color:var(--gold); }
+    .title-in::placeholder { font-family:Inter,sans-serif; font-size:1rem; color:rgba(245,240,230,.3); }
+
+    .slug-line { display:flex; align-items:center; gap:.4rem; font-size:.75rem; color:var(--muted); }
+    .slug-line code { color:var(--gold); word-break:break-all; }
+    .lock { font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; }
+
+    .trash-btn { display:inline-flex; align-items:center; gap:.45rem; }
+
+    .confirm { padding:.8rem 1rem; border-top:1px solid rgba(224,138,132,.3);
+               background:rgba(224,138,132,.06); display:grid; gap:.6rem; font-size:.8rem; }
+    .saving { font-size:.7rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a class="brand" href="/bwcc-admin/dashboard.html">Conscious Contact<small>Press editor</small></a>
+    <div class="who">
+      <span id="whoami">…</span>
+      <a class="btn" href="/bwcc-admin/dashboard.html">All entries</a>
+    </div>
+  </header>
+
+  <div class="edit-wrap">
+
+    <!-- ── the article ──────────────────────────────────────── -->
+    <section class="panel body-col">
+      <div class="panel-head">
+        <h2>Article</h2>
+        <span class="saving" id="savedNote"></span>
+      </div>
+      <div class="inner">
+        <div class="fld" style="margin-bottom:1rem">
+          <label for="f-title">Title</label>
+          <input class="title-in" id="f-title" type="text" placeholder="Give this press entry a title" autocomplete="off">
+        </div>
+
+        <div class="rt-bar" id="rtBar">
+          <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+          <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+          <button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
+          <button type="button" data-cmd="insertUnorderedList" title="Bullet list">&bull;</button>
+          <button type="button" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+          <button type="button" data-cmd="createLink" title="Link">&#128279;</button>
+          <button type="button" data-cmd="undo" title="Undo">&#8630;</button>
+          <button type="button" data-cmd="redo" title="Redo">&#8631;</button>
+          <button type="button" data-cmd="removeFormat" title="Clear formatting">&#10022;</button>
+          <span class="spacer"></span>
+          <span style="font-size:.66rem;color:var(--muted);align-self:center">Applies to the text block you are typing in</span>
+        </div>
+
+        <div class="blocks" id="blocks"></div>
+
+        <div class="add-bar" id="addBar">
+          <button class="btn" type="button" data-add="richtext">+ Text</button>
+          <button class="btn" type="button" data-add="heading">+ Heading</button>
+          <button class="btn" type="button" data-add="image">+ Image</button>
+          <button class="btn" type="button" data-add="cta">+ Button</button>
+          <button class="btn" type="button" data-add="quote">+ Pull quote</button>
+          <button class="btn" type="button" data-add="video">+ Video</button>
+          <button class="btn" type="button" data-add="divider">+ Divider</button>
+        </div>
+        <span class="hint">Drag a block by its handle to move it. A button can sit anywhere in the article.</span>
+      </div>
+    </section>
+
+    <!-- ── everything about the article ─────────────────────── -->
+    <aside class="side">
+
+      <div class="box">
+        <div class="box-head">Publish</div>
+        <div class="box-body">
+          <div class="fld">
+            <label for="f-status">Status</label>
+            <select class="in" id="f-status">
+              <option value="draft">Draft — only you can see it</option>
+              <option value="published">Published — live on the site</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label for="f-date">Publish date</label>
+            <input class="in" id="f-date" type="date">
+            <span class="hint">A future date keeps it hidden until then.</span>
+          </div>
+          <div class="row">
+            <button class="btn pri" type="button" id="saveBtn">Save</button>
+            <button class="btn" type="button" id="publishBtn">Publish</button>
+          </div>
+          <div class="row">
+            <button class="btn" type="button" id="previewBtn">Preview</button>
+            <button class="btn dgr trash-btn" type="button" id="trashBtn">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M9 3h6l1 1h4v2H4V4h4l1-1Zm-3 5h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8Zm4 2v9h2v-9h-2Zm4 0v9h2v-9h-2Z"/>
+              </svg>
+              Trash
+            </button>
+          </div>
+        </div>
+        <div class="confirm" id="confirmBox" hidden>
+          <span id="confirmText"></span>
+          <div class="row">
+            <button class="btn" type="button" id="confirmNo">Cancel</button>
+            <button class="btn dgr" type="button" id="confirmYes">Yes, move to trash</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">Featured image</div>
+        <div class="box-body">
+          <div class="feat" id="featBox" hidden>
+            <img class="feat-img" id="featImg" alt="">
+            <button class="feat-del" type="button" id="heroClear" aria-label="Remove the featured image" title="Remove">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M9 3h6l1 1h4v2H4V4h4l1-1Zm-3 5h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8Zm4 2v9h2v-9h-2Zm4 0v9h2v-9h-2Z"/>
+              </svg>
+            </button>
+          </div>
+          <button class="btn" type="button" id="heroUpload">Upload an image</button>
+          <input class="in" id="f-hero" type="text" placeholder="…or paste a path" aria-label="Featured image path">
+          <span class="hint">Used at the top of the article and when the link is shared.</span>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">Web address</div>
+        <div class="box-body">
+          <input class="in" id="f-slug" type="text" placeholder="made-from-the-title" aria-label="Web address">
+          <div class="slug-line">
+            <span>billwconsciouscontact.com/press/<code id="slugPreview"></code></span>
+          </div>
+          <span class="hint" id="slugHint">Suggested from the title until you publish.</span>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">Summary</div>
+        <div class="box-body">
+          <textarea class="in" id="f-excerpt" rows="3" placeholder="Shown on the Press page and when shared." aria-label="Summary"></textarea>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">Links to</div>
+        <div class="box-body">
+          <input class="in" id="f-link" type="text" placeholder="Leave empty to use this entry's own page" aria-label="Links to">
+          <span class="hint">Set this to send readers somewhere else, like the press kit or an outside article.</span>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">Media contact</div>
+        <div class="box-body">
+          <div style="display:flex;align-items:flex-start;gap:.6rem">
+            <input type="checkbox" id="f-media" checked style="margin-top:.25rem;width:16px;height:16px;accent-color:var(--gold)">
+            <label for="f-media" style="text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--cream);margin:0">
+              Show the &ldquo;For review copies, interview requests, or additional information&rdquo; section at the end.
+            </label>
+          </div>
+          <span class="hint">Edit the shared contact details on the dashboard.</span>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <input type="file" id="blockPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+  <input type="file" id="heroPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+
+  <script src="/bwcc-admin/blocks.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var $ = function (id) { return document.getElementById(id); };
+    var toast = BWCC.toast, slugify = BWCC.slugify;
+
+    // The entry being edited. id is null until the first save; after that
+    // the URL carries ?id= so a refresh comes back to the same entry.
+    var id = new URLSearchParams(location.search).get('id') || null;
+    var entry = null;
+    var dirty = false;
+    // Once an entry is live, its address is frozen: changing a published
+    // URL breaks every link already shared. Editing the field by hand
+    // still works — this only stops the title from doing it silently.
+    var slugLocked = false;
+
+    var editor = BWCC.blocks.create({
+      mount: $('blocks'), addBar: $('addBar'), toolbar: $('rtBar'), picker: $('blockPicker')
+    });
+
+    /* ── featured image ─────────────────────────────────────── */
+    function paintHero(src) {
+      if (src) { $('featImg').src = src; $('featBox').hidden = false; $('heroUpload').textContent = 'Replace image'; }
+      else { $('featImg').removeAttribute('src'); $('featBox').hidden = true; $('heroUpload').textContent = 'Upload an image'; }
+    }
+    function setHero(src) { $('f-hero').value = src || ''; paintHero(src); }
+
+    $('heroUpload').addEventListener('click', function () { $('heroPicker').click(); });
+    $('heroClear').addEventListener('click', function () { setHero(''); dirty = true; });
+    $('f-hero').addEventListener('input', function () { paintHero(this.value.trim()); dirty = true; });
+    $('heroPicker').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      if (!file) return;
+      toast('Uploading…');
+      BWCC.uploadImage(file).then(function (b) {
+        if (!b) return;
+        setHero(b.url); dirty = true; toast('Image uploaded');
+      }).catch(function (e) { toast(e.message || 'Upload failed.'); });
+    });
+
+    /* ── slug ───────────────────────────────────────────────── */
+    function setSlugLock(locked) {
+      slugLocked = locked;
+      $('slugHint').textContent = locked
+        ? 'Locked, because this entry is published. Edit it here if you really need to change it.'
+        : 'Suggested from the title until you publish.';
+    }
+    $('f-title').addEventListener('input', function () {
+      dirty = true;
+      if (slugLocked) return;
+      if ($('f-slug').dataset.touched === '1') return;
+      $('slugPreview').textContent = slugify(this.value);
+    });
+    $('f-slug').addEventListener('input', function () {
+      dirty = true;
+      this.dataset.touched = '1';
+      $('slugPreview').textContent = slugify(this.value);
+    });
+
+    /* ── load / save ────────────────────────────────────────── */
+    function fill(e) {
+      entry = e;
+      $('f-title').value = e.title || '';
+      $('f-slug').value = e.slug || '';
+      $('f-slug').dataset.touched = e.slug ? '1' : '';
+      $('slugPreview').textContent = e.slug || '';
+      $('f-excerpt').value = e.excerpt || '';
+      $('f-link').value = e.link_url || '';
+      $('f-status').value = e.status || 'draft';
+      $('f-date').value = e.publish_at ? String(e.publish_at).slice(0, 10) : '';
+      $('f-media').checked = e.include_media_contact !== false;
+      setHero(e.hero_path || '');
+      editor.render(e.blocks && e.blocks.length ? e.blocks : [{ type: 'richtext', html: '' }]);
+      setSlugLock(e.status === 'published');
+      $('trashBtn').disabled = !e.id;
+      $('previewBtn').disabled = !e.id;
+      dirty = false;
+    }
+
+    function collect() {
+      return {
+        kind: 'press',
+        title: $('f-title').value,
+        slug: $('f-slug').value || slugify($('f-title').value),
+        excerpt: $('f-excerpt').value,
+        hero_path: $('f-hero').value,
+        link_url: $('f-link').value,
+        blocks: editor.read(),
+        include_media_contact: $('f-media').checked,
+        status: $('f-status').value,
+        publish_at: $('f-date').value || null
+      };
+    }
+
+    function busy(on) {
+      ['saveBtn', 'publishBtn', 'previewBtn'].forEach(function (b) { $(b).disabled = on; });
+      if (!on) { $('previewBtn').disabled = !id; $('trashBtn').disabled = !id; }
+    }
+
+    /** Returns a promise for the saved entry, or null if it failed. */
+    function save(publishing) {
+      if (!$('f-title').value.trim()) {
+        toast('Give it a title first.');
+        $('f-title').focus();
+        return Promise.resolve(null);
+      }
+      if (publishing) $('f-status').value = 'published';
+
+      var payload = collect();
+      busy(true);
+      $('savedNote').textContent = 'Saving…';
+
+      var url = '/api/admin/entry' + (id ? '?id=' + encodeURIComponent(id) + '&kind=press' : '');
+      return fetch(url, {
+        method: id ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        if (r.status === 401) { location.replace('/bwcc-admin'); return null; }
+        return r.json().then(function (b) { return { ok: r.ok, body: b }; });
+      }).then(function (r) {
+        busy(false);
+        if (!r) return null;
+        if (!r.ok) { $('savedNote').textContent = ''; toast(r.body.error || 'Could not save.'); return null; }
+
+        var saved = r.body.entry;
+        if (!id) {
+          id = saved.id;
+          // Keeps the browser's back button and a refresh working without
+          // reloading the page the editor is already holding.
+          history.replaceState(null, '', '/bwcc-admin/press/new?id=' + encodeURIComponent(id));
+        }
+        fill(saved);
+        $('savedNote').textContent = 'Saved just now';
+        toast(publishing ? 'Published' : 'Saved');
+        return saved;
+      }).catch(function () {
+        busy(false);
+        $('savedNote').textContent = '';
+        toast('Could not reach the server.');
+        return null;
+      });
+    }
+
+    $('saveBtn').addEventListener('click', function () { save(false); });
+    $('publishBtn').addEventListener('click', function () { save(true); });
+
+    // Preview always saves first, so what opens is what is stored rather
+    // than a half-written guess at it.
+    $('previewBtn').addEventListener('click', function () {
+      save(false).then(function (saved) {
+        if (!saved) return;
+        window.open('/api/admin/preview?id=' + encodeURIComponent(saved.id), '_blank', 'noopener');
+      });
+    });
+
+    $('trashBtn').addEventListener('click', function () {
+      if (!id) return;
+      $('confirmText').textContent = 'Move “' + ($('f-title').value || 'Untitled') + '” to the trash?';
+      $('confirmBox').hidden = false;
+    });
+    $('confirmNo').addEventListener('click', function () { $('confirmBox').hidden = true; });
+    $('confirmYes').addEventListener('click', function () {
+      if (!id) return;
+      fetch('/api/admin/entry?id=' + encodeURIComponent(id) + '&kind=press', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'press', action: 'trash' })
+      }).then(function (r) {
+        if (r.status === 401) { location.replace('/bwcc-admin'); return null; }
+        return r.json().then(function (b) { return { ok: r.ok, body: b }; });
+      }).then(function (r) {
+        $('confirmBox').hidden = true;
+        if (!r) return;
+        if (!r.ok) { toast(r.body.error || 'Could not move to trash.'); return; }
+        dirty = false;
+        location.href = '/bwcc-admin/dashboard.html';
+      }).catch(function () { $('confirmBox').hidden = true; toast('Could not reach the server.'); });
+    });
+
+    // Anything typed into the article marks the page unsaved.
+    $('blocks').addEventListener('input', function () { dirty = true; });
+    ['f-excerpt', 'f-link', 'f-status', 'f-date', 'f-media'].forEach(function (f) {
+      $(f).addEventListener('change', function () { dirty = true; });
+    });
+    window.addEventListener('beforeunload', function (ev) {
+      if (!dirty) return;
+      ev.preventDefault();
+      ev.returnValue = '';
+    });
+
+    /* ── start ──────────────────────────────────────────────── */
+    // The server checks the session on every request; this only decides
+    // what to draw.
+    fetch('/api/admin/session', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.signedIn) { location.replace('/bwcc-admin'); return; }
+        $('whoami').textContent = d.username;
+
+        if (!id) {
+          fill({ id: null, status: 'draft', blocks: [], include_media_contact: true });
+          $('f-title').focus();
+          return;
+        }
+        // Reopening a saved draft: fetch it rather than trusting the URL.
+        fetch('/api/admin/entries?kind=press', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (dd) {
+            var found = dd && (dd.entries || []).filter(function (e) { return e.id === id; })[0];
+            if (!found) { toast('That entry could not be found.'); id = null; fill({ id: null, status: 'draft', blocks: [], include_media_contact: true }); return; }
+            if (found.is_legacy) { location.replace('/bwcc-admin/dashboard.html'); return; }
+            fill(found);
+          })
+          .catch(function () { toast('Could not load that entry.'); });
+      })
+      .catch(function () { location.replace('/bwcc-admin'); });
+  })();
+  </script>
+</body>
+</html>
