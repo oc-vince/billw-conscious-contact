@@ -45,12 +45,19 @@ const page = (body: string, status = 200) =>
     { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
   );
 
-const DEAD = page(
-  `<h1>This link has expired</h1>
-   <p>Sign-in links work once and last 15 minutes. Request a fresh one and it will arrive in a moment.</p>
-   <form method="GET" action="/bwcc-admin"><button type="submit">Back to sign in</button></form>`,
-  400
-);
+/**
+ * A FUNCTION, not a constant. A Response body can only be read once, so
+ * a module-level Response works for the first request a warm container
+ * handles and then throws for every one after it — which showed up as a
+ * 502 on the second rejected link rather than this page.
+ */
+const dead = () =>
+  page(
+    `<h1>This link has expired</h1>
+     <p>Sign-in links work once and last 15 minutes. Request a fresh one and it will arrive in a moment.</p>
+     <form method="GET" action="/bwcc-admin"><button type="submit">Back to sign in</button></form>`,
+    400
+  );
 
 export default async (req: Request, _ctx: Context) => {
   const url = new URL(req.url);
@@ -59,7 +66,7 @@ export default async (req: Request, _ctx: Context) => {
   // ── GET: confirmation page. Consumes nothing. ──
   if (req.method === "GET") {
     const t = url.searchParams.get("t") ?? "";
-    if (!t) return DEAD;
+    if (!t) return dead();
     return page(
       `<h1>Sign in to the dashboard</h1>
        <p>Confirm it&rsquo;s you to finish signing in.</p>
@@ -84,7 +91,7 @@ export default async (req: Request, _ctx: Context) => {
     if (!email) {
       await recordAttempt(null, ip, false);
       await audit({ action: "login_token_rejected", entityType: "admin", ip });
-      return DEAD;
+      return dead();
     }
 
     // Re-check the allowlist: access may have been removed in the
@@ -93,7 +100,7 @@ export default async (req: Request, _ctx: Context) => {
     if (!admin) {
       await recordAttempt(email, ip, false);
       await audit({ action: "login_revoked_user", entityType: "admin", entityId: email, ip });
-      return DEAD;
+      return dead();
     }
 
     const { token: session, maxAgeSec } = await createSession(
@@ -115,7 +122,7 @@ export default async (req: Request, _ctx: Context) => {
     });
   } catch (err: any) {
     console.error("login failed:", err?.message ?? err);
-    return DEAD;
+    return dead();
   }
 };
 
