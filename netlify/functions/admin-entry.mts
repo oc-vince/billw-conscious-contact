@@ -1,7 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { requireAdmin, audit, clientIp, NO_STORE } from "./_shared/admin-auth.mts";
 import { insert, update, selectWhere, remove } from "./_shared/supabase.mts";
-import { sanitiseHtml, sanitiseText, sanitiseLinkUrl, sanitiseBlocks, slugify } from "./_shared/sanitise.mts";
+import { sanitiseHtml, sanitiseText, sanitiseLinkUrl, sanitiseArticleHtml, slugify } from "./_shared/sanitise.mts";
 
 /**
  * POST /api/admin/entry        create
@@ -60,12 +60,19 @@ async function buildRow(kind: Kind, body: any, actor: string, existingId?: strin
   if (kind === "press") {
     const title = sanitiseText(body?.title ?? "", 300) || "Untitled";
     const desired = sanitiseText(body?.slug ?? "", 100) || slugify(title);
+
+    // The dashboard panel edits the metadata around an article and never
+    // sends the body. Writing `body_html: ""` on those saves would empty
+    // the article every time someone changed a publish date, so an
+    // absent key means "leave it alone" — distinct from an empty string,
+    // which means "the editor really did clear it".
+    const bodyGiven = body != null && Object.prototype.hasOwnProperty.call(body, "body_html");
+
     return {
+      ...(bodyGiven ? { body_html: sanitiseArticleHtml(body.body_html ?? "") } : {}),
       title,
       slug: await uniqueSlug(slugify(desired), existingId),
       excerpt: sanitiseText(body?.excerpt ?? "", 500) || null,
-      body_html: sanitiseHtml(body?.body_html ?? ""),
-      blocks: sanitiseBlocks(body?.blocks),
       include_media_contact: body?.include_media_contact !== false,
       hero_path: sanitiseText(body?.hero_path ?? "", 300) || null,
       link_url: sanitiseLinkUrl(body?.link_url ?? "") || sanitiseText(body?.link_url ?? "", 300).replace(/[^\/\-a-zA-Z0-9_.]/g, "") || null,

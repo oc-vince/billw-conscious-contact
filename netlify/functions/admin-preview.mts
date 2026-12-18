@@ -48,7 +48,7 @@ export default async (req: Request, _ctx: Context) => {
     const rows = await selectWhere<PressRow & { is_legacy: boolean }>(
       "cms_press",
       `id=eq.${encodeURIComponent(id)}`,
-      "slug,title,excerpt,hero_path,blocks,include_media_contact,status,publish_at,updated_at,is_legacy"
+      "slug,title,excerpt,hero_path,body_html,include_media_contact,status,publish_at,updated_at,is_legacy"
     );
     const row = rows[0];
     if (!row) return page(plain("That entry no longer exists."), 404);

@@ -252,26 +252,11 @@
 
           <div class="fld" id="fld-blocks" hidden>
             <label>Article</label>
-            <div class="rt-bar" id="rtBar">
-              <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
-              <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
-              <button type="button" data-cmd="insertUnorderedList" title="Bullets">&bull;</button>
-              <button type="button" data-cmd="createLink" title="Link">&#128279;</button>
-              <button type="button" data-cmd="removeFormat" title="Clear formatting">✦</button>
-              <span class="spacer"></span>
-              <span style="font-size:.68rem;color:var(--muted);align-self:center">Applies to the text block you are typing in</span>
-            </div>
-            <div class="blocks" id="blocks"></div>
-            <div class="add-bar" id="addBar">
-              <button class="btn" type="button" data-add="richtext">+ Text</button>
-              <button class="btn" type="button" data-add="heading">+ Heading</button>
-              <button class="btn" type="button" data-add="image">+ Image</button>
-              <button class="btn" type="button" data-add="cta">+ Button</button>
-              <button class="btn" type="button" data-add="quote">+ Pull quote</button>
-              <button class="btn" type="button" data-add="video">+ Video</button>
-              <button class="btn" type="button" data-add="divider">+ Divider</button>
-            </div>
-            <span class="hint">Drag a block by its handle to move it. A button can sit anywhere in the article.</span>
+            <!-- The body is a full-width WYSIWYG; squeezing it into this
+                 panel would make it unusable. The list opens the editor,
+                 the way WordPress does. -->
+            <a class="btn pri" id="openEditor" href="/bwcc-admin/press/new">Edit the article</a>
+            <span class="hint">Opens the full-page editor.</span>
           </div>
 
           <div class="fld" id="fld-media" hidden>
@@ -299,7 +284,6 @@
             </div>
           </div>
 
-          <input type="file" id="blockPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
           <input type="file" id="heroPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 
           <div class="two">
@@ -342,7 +326,7 @@
     </div>
   </div>
 
-  <script src="/bwcc-admin/blocks.js"></script>
+  <script src="/bwcc-admin/editor.js"></script>
   <script>
   (function () {
     'use strict';
@@ -435,15 +419,8 @@
       $('saveBtn').disabled=legacy; $('publishBtn').disabled=legacy;
     }
 
-    /* ── block editor ─────────────────────────────────────────
-     * The editor itself lives in blocks.js, shared with the full-page
-     * press editor so the two can never behave differently.
-     */
-    var editor = BWCC.blocks.create({
-      mount: $('blocks'), addBar: $('addBar'), toolbar: $('rtBar'), picker: $('blockPicker')
-    });
-    function renderBlocks(list){ editor.render(list); }
-    function readBlocks(){ return editor.read(); }
+    /* The article body is edited on its own page, not here. This panel
+     * handles the metadata around it. */
 
     /* ── featured image ───────────────────────────────────────── */
 
@@ -557,7 +534,7 @@
       $('f-excerpt').value=e.excerpt||'';
       showHero(e.hero_path||'');
       $('f-link').value=e.link_url||'';
-      renderBlocks(e.blocks||[]);
+      $('openEditor').href = e.id ? '/bwcc-admin/press/new?id='+encodeURIComponent(e.id) : '/bwcc-admin/press/new';
       $('f-media').checked = e.include_media_contact !== false;
       $('mcBox').hidden=true;
       $('f-status').value=e.status||'draft';
@@ -574,7 +551,6 @@
         body.excerpt=$('f-excerpt').value;
         body.hero_path=$('f-hero').value;
         body.link_url=$('f-link').value;
-        body.blocks=readBlocks();
         body.include_media_contact=$('f-media').checked;
         body.publish_at=$('f-date').value||null;
       } else {
@@ -630,7 +606,6 @@
       if(isPress()){ location.href='/bwcc-admin/press/new'; return; }
       loadForm({
         id:null, status:'draft', links:[],
-        blocks: isPress() ? [{type:'richtext', html:''}] : [],
         include_media_contact:true,
         group_name:(kind==='talk'?($('f-group').value||'A.A. history'):null)
       });
@@ -721,7 +696,6 @@
     });
     $('f-slug').addEventListener('input', function(){ $('slugPreview').textContent=slugify($('f-slug').value); });
 
-    // The rich-text toolbar is wired by blocks.js.
 
     KINDS.forEach(function(k){ $('tab-'+k).addEventListener('click', function(){ load(k,false); }); });
     $('tab-trash').addEventListener('click', function(){ load(kind,true); });

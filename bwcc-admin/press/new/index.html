@@ -10,7 +10,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Cormorant Garamond is the body face of the published article; the
+       typing area uses it so the editor shows what readers will see. -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/bwcc-admin/admin.css">
 
   <style>
@@ -21,7 +23,7 @@
                  gap:1.25rem; max-width:1500px; margin:0 auto; padding:1.25rem 1.5rem 5rem; }
     @media (max-width:1040px) { .edit-wrap { grid-template-columns:1fr; } }
 
-    .body-col .panel-head { position:sticky; top:0; z-index:5; background:var(--panel-2); }
+    /* Only the toolbar sticks; two sticky bars at top:0 overlap. */
     .body-col .inner { padding:1.15rem; }
 
     /* The sidebar follows you down a long article. */
@@ -76,31 +78,39 @@
         </div>
 
         <div class="rt-bar" id="rtBar">
+          <button type="button" data-cmd="formatBlock" data-value="p" title="Normal text">&para;</button>
+          <button type="button" data-cmd="formatBlock" data-value="h2" title="Heading">H2</button>
+          <button type="button" data-cmd="formatBlock" data-value="h3" title="Sub-heading">H3</button>
+          <button type="button" data-cmd="formatBlock" data-value="blockquote" title="Quote">&rdquo;</button>
+          <span class="sep"></span>
           <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
           <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
           <button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
+          <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+          <span class="sep"></span>
           <button type="button" data-cmd="insertUnorderedList" title="Bullet list">&bull;</button>
           <button type="button" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+          <span class="sep"></span>
+          <button type="button" data-cmd="align-left" title="Align left">&#8676;</button>
+          <button type="button" data-cmd="align-center" title="Centre">&#8596;</button>
+          <button type="button" data-cmd="align-right" title="Align right">&#8677;</button>
+          <span class="sep"></span>
           <button type="button" data-cmd="createLink" title="Link">&#128279;</button>
+          <button type="button" data-cmd="unlink" title="Remove link">&#9003;</button>
+          <span class="sep"></span>
+          <span class="grp">Insert</span>
+          <button type="button" data-cmd="image" title="Image">&#128247;</button>
+          <button type="button" data-cmd="video" title="Video">&#9654;</button>
+          <button type="button" data-cmd="cta" title="Button">&#9645;</button>
+          <button type="button" data-cmd="divider" title="Divider">&mdash;</button>
+          <span class="sep"></span>
           <button type="button" data-cmd="undo" title="Undo">&#8630;</button>
           <button type="button" data-cmd="redo" title="Redo">&#8631;</button>
           <button type="button" data-cmd="removeFormat" title="Clear formatting">&#10022;</button>
-          <span class="spacer"></span>
-          <span style="font-size:.66rem;color:var(--muted);align-self:center">Applies to the text block you are typing in</span>
         </div>
 
-        <div class="blocks" id="blocks"></div>
-
-        <div class="add-bar" id="addBar">
-          <button class="btn" type="button" data-add="richtext">+ Text</button>
-          <button class="btn" type="button" data-add="heading">+ Heading</button>
-          <button class="btn" type="button" data-add="image">+ Image</button>
-          <button class="btn" type="button" data-add="cta">+ Button</button>
-          <button class="btn" type="button" data-add="quote">+ Pull quote</button>
-          <button class="btn" type="button" data-add="video">+ Video</button>
-          <button class="btn" type="button" data-add="divider">+ Divider</button>
-        </div>
-        <span class="hint">Drag a block by its handle to move it. A button can sit anywhere in the article.</span>
+        <div class="wysiwyg" id="bodyArea" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Article body"></div>
+        <span class="hint">Pasted text comes in unformatted, so what you see here is what publishes. To move a button or an image, select it and drag.</span>
       </div>
     </section>
 
@@ -204,10 +214,10 @@
     </aside>
   </div>
 
-  <input type="file" id="blockPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+  <input type="file" id="bodyPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
   <input type="file" id="heroPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 
-  <script src="/bwcc-admin/blocks.js"></script>
+  <script src="/bwcc-admin/editor.js"></script>
   <script>
   (function () {
     'use strict';
@@ -225,8 +235,9 @@
     // still works — this only stops the title from doing it silently.
     var slugLocked = false;
 
-    var editor = BWCC.blocks.create({
-      mount: $('blocks'), addBar: $('addBar'), toolbar: $('rtBar'), picker: $('blockPicker')
+    var editor = BWCC.editor.create({
+      area: $('bodyArea'), toolbar: $('rtBar'), picker: $('bodyPicker'),
+      onChange: function () { dirty = true; }
     });
 
     /* ── featured image ─────────────────────────────────────── */
@@ -282,7 +293,7 @@
       $('f-date').value = e.publish_at ? String(e.publish_at).slice(0, 10) : '';
       $('f-media').checked = e.include_media_contact !== false;
       setHero(e.hero_path || '');
-      editor.render(e.blocks && e.blocks.length ? e.blocks : [{ type: 'richtext', html: '' }]);
+      editor.set(e.body_html || '');
       setSlugLock(e.status === 'published');
       $('trashBtn').disabled = !e.id;
       $('previewBtn').disabled = !e.id;
@@ -297,7 +308,7 @@
         excerpt: $('f-excerpt').value,
         hero_path: $('f-hero').value,
         link_url: $('f-link').value,
-        blocks: editor.read(),
+        body_html: editor.get(),
         include_media_contact: $('f-media').checked,
         status: $('f-status').value,
         publish_at: $('f-date').value || null
@@ -391,7 +402,6 @@
     });
 
     // Anything typed into the article marks the page unsaved.
-    $('blocks').addEventListener('input', function () { dirty = true; });
     ['f-excerpt', 'f-link', 'f-status', 'f-date', 'f-media'].forEach(function (f) {
       $(f).addEventListener('change', function () { dirty = true; });
     });
@@ -411,7 +421,7 @@
         $('whoami').textContent = d.username;
 
         if (!id) {
-          fill({ id: null, status: 'draft', blocks: [], include_media_contact: true });
+          fill({ id: null, status: 'draft', body_html: '', include_media_contact: true });
           $('f-title').focus();
           return;
         }
@@ -420,7 +430,7 @@
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (dd) {
             var found = dd && (dd.entries || []).filter(function (e) { return e.id === id; })[0];
-            if (!found) { toast('That entry could not be found.'); id = null; fill({ id: null, status: 'draft', blocks: [], include_media_contact: true }); return; }
+            if (!found) { toast('That entry could not be found.'); id = null; fill({ id: null, status: 'draft', body_html: '', include_media_contact: true }); return; }
             if (found.is_legacy) { location.replace('/bwcc-admin/dashboard.html'); return; }
             fill(found);
           })

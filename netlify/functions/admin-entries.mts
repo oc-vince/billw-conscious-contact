@@ -35,7 +35,7 @@ export default async (req: Request, _ctx: Context) => {
       const rows = await selectWhere(
         "cms_press",
         `${trashFilter}&order=${wantTrash ? "deleted_at.desc" : "publish_at.desc.nullslast,created_at.desc"}`,
-        "id,slug,title,excerpt,hero_path,link_url,status,publish_at,updated_at,updated_by,deleted_at,deleted_by,blocks,is_legacy,include_media_contact"
+        "id,slug,title,excerpt,hero_path,link_url,status,publish_at,updated_at,updated_by,deleted_at,deleted_by,body_html,is_legacy,include_media_contact"
       );
       return json(200, { kind, trash: wantTrash, entries: rows });
     }

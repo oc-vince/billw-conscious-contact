@@ -12,7 +12,6 @@
  * right about, which is why sanitise.mts is written the way it is.
  */
 
-import type { Block } from "./sanitise.mts";
 
 const SITE = "https://billwconsciouscontact.com";
 
@@ -31,7 +30,7 @@ export interface PressRow {
   title: string;
   excerpt: string | null;
   hero_path: string | null;
-  blocks: Block[] | null;
+  body_html: string | null;
   include_media_contact: boolean;
   status: string;
   publish_at: string | null;
@@ -59,66 +58,46 @@ function absolute(path: string | null | undefined): string {
   return `${SITE}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
-/* ── blocks ──────────────────────────────────────────────────────── */
+/* ── article body ───────────────────────────────────────────────── */
 
-function renderBlock(b: Block): string {
-  switch (b.type) {
-    case "heading":
-      return b.level === 3
-        ? `<h3 class="press-section-heading reveal">${h(b.text)}</h3>`
-        : `<div class="press-standout reveal"><h2>${h(b.text)}</h2></div>`;
+/**
+ * The body is one field of sanitised HTML. The only thing left to do at
+ * render time is turn each video placeholder into a real iframe.
+ *
+ * Storing the placeholder rather than the iframe is what keeps the
+ * embed safe: the provider and ID were validated on the way in, and the
+ * src is BUILT here from two fixed templates. Markup pasted from an
+ * unknown host has nowhere to go.
+ */
+export function expandVideos(html: string): string {
+  // The placeholder carries visible label text in the editor ("▶ YouTube
+  // video"), so the whole element has to go, not just its opening tag.
+  // These divs are created by us and never nested, so a lazy match to
+  // the first </div> is exact.
+  return html.replace(
+    /<div([^>]*\bclass="[^"]*\bpress-video\b[^"]*"[^>]*)>[\s\S]*?<\/div>/g,
+    (_match, attrs: string) => {
+      const provider = /data-provider="(youtube|vimeo)"/.exec(attrs)?.[1];
+      const videoId = /data-video="([A-Za-z0-9_-]{1,20})"/.exec(attrs)?.[1];
+      const title = /data-title="([^"]*)"/.exec(attrs)?.[1] || "Video";
+      if (!provider || !videoId) return "";
 
-    case "richtext":
-      // The only unescaped value on the page. See the note at the top.
-      return `<div class="press-body reveal">${b.html}</div>`;
-
-    case "image":
-      return (
-        `<div class="reveal">` +
-        `<img src="${h(b.src)}" alt="${h(b.alt)}" class="press-img" loading="lazy" decoding="async">` +
-        (b.caption ? `<div class="press-img-caption">${h(b.caption)}</div>` : `<div style="margin-bottom:2.5rem"></div>`) +
-        `</div>`
-      );
-
-    case "cta": {
-      const cls = b.style === "secondary" ? "btn btn-outline" : "btn btn-primary";
-      // An outbound link gets rel=noopener; an internal one doesn't need it.
-      const external = /^https?:\/\//i.test(b.url) && !b.url.startsWith(SITE);
-      const extra = external ? ` target="_blank" rel="noopener noreferrer"` : "";
-      return `<div class="press-cta-block reveal"><a href="${h(b.url)}" class="${cls}"${extra}>${h(b.label)}</a></div>`;
-    }
-
-    case "quote":
-      return (
-        `<div class="press-blockquote reveal"><p>${h(b.text)}</p>` +
-        (b.attribution ? `<cite>${h(b.attribution)}</cite>` : "") +
-        `</div>`
-      );
-
-    case "divider":
-      return `<hr class="press-rule">`;
-
-    case "video": {
-      // Built from a stored provider + id, never from pasted markup, so
-      // the src can only ever be one of these two hosts.
       const src =
-        b.provider === "youtube"
-          ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.videoId)}`
-          : `https://player.vimeo.com/video/${encodeURIComponent(b.videoId)}`;
-      const title = b.title || "Video";
+        provider === "youtube"
+          ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`
+          : `https://player.vimeo.com/video/${encodeURIComponent(videoId)}`;
+
       return (
-        `<div class="press-video reveal">` +
-        `<iframe src="${h(src)}" title="${h(title)}" loading="lazy" ` +
+        `<div class="press-video">` +
+        `<iframe src="${h(src)}" title="${title}" loading="lazy" ` +
         `allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture" ` +
-        `allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` +
-        (b.title ? `<div class="press-img-caption">${h(b.title)}</div>` : "")
+        `allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` +
+        `</div>`
       );
     }
-
-    default:
-      return "";
-  }
+  );
 }
+
 
 function mediaContactHtml(c: MediaContact): string {
   const line: string[] = [];
@@ -230,7 +209,7 @@ export function renderPressArticle(
   contact: MediaContact | null,
   opts: { preview?: boolean } = {}
 ): string {
-  const blocks = Array.isArray(row.blocks) ? row.blocks : [];
+  const body = expandVideos(row.body_html || "");
   const url = `${SITE}/press/${row.slug}`;
   const desc = row.excerpt || `${row.title} — Bill W. Conscious Contact.`;
   const hero = absolute(row.hero_path);
@@ -312,7 +291,7 @@ ${NAV}
           <div class="press-badge">For Immediate Release</div>
         </div>
         ${row.excerpt ? `<div class="reveal" style="text-align:center;"><p class="press-subhead">${h(row.excerpt)}</p></div><hr class="press-rule">` : ""}
-        ${blocks.map(renderBlock).join("\n        ")}
+        <div class="press-body reveal">${body}</div>
         <div class="press-end-mark reveal"># # #</div>
         ${row.include_media_contact && contact ? mediaContactHtml(contact) : ""}
       </div>

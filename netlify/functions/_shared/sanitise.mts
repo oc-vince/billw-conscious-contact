@@ -156,34 +156,74 @@ export function sanitiseLinkUrl(raw: string): string | null {
   return u.slice(0, 2000);
 }
 
-/* ───────────────────────── block editor ─────────────────────────
- * The press editor stores an ORDERED ARRAY of typed blocks rather
- * than one blob of HTML. The editor can then drag a CTA button
- * anywhere in the article, and — more importantly — each block type
- * has its own narrow shape, so the public renderer never has to
- * trust free-form markup for anything except the rich-text block.
+/* ──────────────────── article HTML (classic editor) ────────────────
+ * The press body is one continuous WYSIWYG field, so the article's
+ * STRUCTURE lives in its markup: a call-to-action is an <a> with the
+ * site's button classes, an embed is a placeholder <div>, an alignment
+ * is a class on a paragraph.
  *
- * Rule: a block that cannot be understood is DROPPED, not guessed at.
+ * That forces a wider allowlist than sanitiseHtml's — but wider in a
+ * controlled way:
+ *
+ *   • `class` is allowed, but only values from CLASS_ALLOW. A class is
+ *     a styling hook, and letting arbitrary ones through would let an
+ *     editor (or anyone who got hold of one) borrow any class on the
+ *     site — including ones that position an element over the page.
+ *   • `style` is still never allowed, for the same reason with none of
+ *     the upside.
+ *   • A video is stored as a placeholder div carrying a provider and an
+ *     ID, never as an <iframe>. The renderer builds the iframe. Markup
+ *     pasted from an unknown host can therefore never reach a page.
  */
 
-export type Block =
-  | { type: "heading"; level: 2 | 3; text: string }
-  | { type: "richtext"; html: string }
-  | { type: "image"; src: string; alt: string; caption: string }
-  | { type: "cta"; label: string; url: string; style: "primary" | "secondary" }
-  | { type: "quote"; text: string; attribution: string }
-  | { type: "divider" }
-  | { type: "video"; provider: "youtube" | "vimeo"; videoId: string; title: string };
+const ARTICLE_TAGS = new Set([
+  "p", "br", "strong", "b", "em", "i", "u", "s", "span",
+  "h2", "h3", "h4",
+  "ul", "ol", "li",
+  "blockquote", "hr",
+  "a", "figure", "figcaption", "img", "div", "cite",
+]);
 
-const MAX_BLOCKS = 120;
+const CLASS_ALLOW = new Set([
+  "btn", "btn-primary", "btn-outline",
+  "press-cta-block", "press-img", "press-img-caption",
+  "press-blockquote", "press-standout", "press-section-label",
+  "press-section-heading", "press-end-mark", "press-subhead",
+  "press-dateline", "press-video",
+  "align-left", "align-center", "align-right",
+]);
+
+const ARTICLE_ATTRS: Record<string, Set<string>> = {
+  a: new Set(["href", "title", "class"]),
+  img: new Set(["src", "alt", "width", "height", "class"]),
+  div: new Set(["class", "data-provider", "data-video", "data-title"]),
+  p: new Set(["class"]),
+  h2: new Set(["class"]),
+  h3: new Set(["class"]),
+  h4: new Set(["class"]),
+  li: new Set(["class"]),
+  ul: new Set(["class"]),
+  ol: new Set(["class"]),
+  span: new Set(["class"]),
+  cite: new Set(["class"]),
+  figure: new Set(["class"]),
+  figcaption: new Set(["class"]),
+  blockquote: new Set(["class"]),
+};
+
+/** Keep only the classes we recognise; drop the attribute if none survive. */
+function filterClasses(value: string): string | null {
+  const kept = String(value)
+    .split(/\s+/)
+    .filter((c) => CLASS_ALLOW.has(c));
+  return kept.length ? kept.join(" ") : null;
+}
 
 /**
- * Pull a video id out of whatever the editor pasted — a watch URL, a
- * share URL, an embed URL, or the bare id. We store the ID ONLY and
- * build the iframe ourselves at render time, so a pasted <iframe>
- * from an unknown host can never reach a page.
+ * Pull a video id out of whatever was pasted — a watch URL, a share
+ * URL, an embed URL, or the bare id.
  */
-function parseVideo(raw: string): { provider: "youtube" | "vimeo"; videoId: string } | null {
+export function parseVideoRef(raw: string): { provider: "youtube" | "vimeo"; videoId: string } | null {
   const s = String(raw || "").trim();
   if (!s) return null;
 
@@ -192,19 +232,18 @@ function parseVideo(raw: string): { provider: "youtube" | "vimeo"; videoId: stri
     s.match(/^([A-Za-z0-9_-]{11})$/);
   if (yt) return { provider: "youtube", videoId: yt[1] };
 
-  const vm =
-    s.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/i) ?? s.match(/^(\d{6,12})$/);
+  const vm = s.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/i) ?? s.match(/^(\d{6,12})$/);
   if (vm) return { provider: "vimeo", videoId: vm[1] };
 
   return null;
 }
 
 /**
- * An image src for a block. Images come from our own Supabase bucket
- * or from /images on this site — nothing else, so a block can never
+ * An image src for article content. Images come from our own Supabase
+ * bucket or from this site — nothing else, so an article can never
  * beacon a third party from a reader's browser.
  */
-function sanitiseImageSrc(raw: string): string | null {
+export function sanitiseImageSrc(raw: string): string | null {
   const u = safeUrl(String(raw || ""));
   if (!u) return null;
   if (u.startsWith("/")) return u.slice(0, 500);
@@ -222,89 +261,119 @@ function sanitiseImageSrc(raw: string): string | null {
   }
 }
 
-export function sanitiseBlocks(raw: unknown): Block[] {
-  if (!Array.isArray(raw)) return [];
-  const out: Block[] = [];
+export function sanitiseArticleHtml(input: string, maxLength = 400_000): string {
+  if (!input) return "";
 
-  for (const item of raw.slice(0, MAX_BLOCKS)) {
-    const t = String((item as any)?.type ?? "").toLowerCase();
+  let html = String(input).slice(0, maxLength);
 
-    if (t === "heading") {
-      const text = sanitiseText((item as any)?.text ?? "", 200);
-      if (!text) continue;
-      const level = (item as any)?.level === 3 ? 3 : 2;
-      out.push({ type: "heading", level, text });
-      continue;
+  html = html.replace(STRIP_WITH_CONTENT, "");
+  html = html.replace(STRIP_DANGLING, "");
+  html = html.replace(/<!--[\s\S]*?-->/g, "");
+
+  // Drop malformed video placeholders whole. Rejecting only the opening
+  // tag in the walker below would leave the label text and an orphan
+  // </div> stranded on the page.
+  html = html.replace(
+    /<div([^>]*\bclass="[^"]*\bpress-video\b[^"]*"[^>]*)>[\s\S]*?<\/div>/g,
+    (match, attrs: string) =>
+      /data-provider="(youtube|vimeo)"/.test(attrs) &&
+      /data-video="[A-Za-z0-9_-]{1,20}"/.test(attrs)
+        ? match
+        : ""
+  );
+
+  html = html.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g, (_m, close, rawName, rawAttrs) => {
+    const name = String(rawName).toLowerCase();
+    if (!ARTICLE_TAGS.has(name)) return "";
+    if (close) return `</${name}>`;
+
+    const allowed = ARTICLE_ATTRS[name];
+    if (!allowed) return `<${name}>`;
+
+    const kept: string[] = [];
+    const attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
+    let m: RegExpExecArray | null;
+    let isVideo = false;
+    let provider = "";
+    let videoId = "";
+
+    while ((m = attrRe.exec(String(rawAttrs))) !== null) {
+      const attr = m[1].toLowerCase();
+      const value = m[3] ?? m[4] ?? m[5] ?? "";
+
+      if (attr.startsWith("on")) continue;
+      if (!allowed.has(attr)) continue;
+
+      if (attr === "class") {
+        const cls = filterClasses(value);
+        if (!cls) continue;
+        if (cls.split(" ").includes("press-video")) isVideo = true;
+        kept.push(`class="${escapeAttr(cls)}"`);
+        continue;
+      }
+
+      if (attr === "href") {
+        const safe = safeUrl(value);
+        if (!safe) continue;
+        kept.push(`href="${escapeAttr(safe)}"`);
+        continue;
+      }
+
+      if (attr === "src") {
+        const safe = sanitiseImageSrc(value);
+        if (!safe) continue;
+        kept.push(`src="${escapeAttr(safe)}"`);
+        continue;
+      }
+
+      if (attr === "data-provider") {
+        if (value !== "youtube" && value !== "vimeo") continue;
+        provider = value;
+        continue;
+      }
+
+      if (attr === "data-video") {
+        if (!/^[A-Za-z0-9_-]{1,20}$/.test(value)) continue;
+        videoId = value;
+        continue;
+      }
+
+      if (attr === "data-title") {
+        kept.push(`data-title="${escapeAttr(sanitiseText(value, 200))}"`);
+        continue;
+      }
+
+      if ((attr === "width" || attr === "height") && !/^\d{1,4}$/.test(value)) continue;
+
+      kept.push(`${attr}="${escapeAttr(value)}"`);
     }
 
-    if (t === "richtext") {
-      const html = sanitiseHtml((item as any)?.html ?? "", 50_000);
-      // An empty paragraph is not content; drop it so the page has no gaps.
-      if (!html || !sanitiseText(html, 50_000)) continue;
-      out.push({ type: "richtext", html });
-      continue;
+    // A video placeholder is only kept if BOTH halves survived. A div
+    // claiming to be one without a usable id would render as a black box.
+    if (isVideo) {
+      if (!provider || !videoId) return "";
+      kept.push(`data-provider="${provider}"`, `data-video="${escapeAttr(videoId)}"`);
     }
 
-    if (t === "image") {
-      const src = sanitiseImageSrc((item as any)?.src ?? "");
-      if (!src) continue;
-      out.push({
-        type: "image",
-        src,
-        alt: sanitiseText((item as any)?.alt ?? "", 300),
-        caption: sanitiseText((item as any)?.caption ?? "", 300),
-      });
-      continue;
+    // An <img> whose src was rejected would render as a broken-image
+    // icon in the middle of an article. Drop the element instead.
+    if (name === "img" && !kept.some((k) => k.startsWith('src="'))) return "";
+
+    if (name === "a" && kept.some((k) => k.startsWith('href="http'))) {
+      kept.push('target="_blank"', 'rel="noopener noreferrer"');
     }
 
-    if (t === "cta") {
-      const label = sanitiseText((item as any)?.label ?? "", 80);
-      // A CTA may point at a page on this site, so safeUrl (which allows
-      // relative paths) rather than sanitiseLinkUrl (which does not).
-      const url = safeUrl(String((item as any)?.url ?? ""));
-      if (!label || !url) continue;
-      out.push({
-        type: "cta",
-        label,
-        url: url.slice(0, 2000),
-        style: (item as any)?.style === "secondary" ? "secondary" : "primary",
-      });
-      continue;
-    }
+    return `<${name}${kept.length ? " " + kept.join(" ") : ""}>`;
+  });
 
-    if (t === "quote") {
-      const text = sanitiseText((item as any)?.text ?? "", 1000);
-      if (!text) continue;
-      out.push({
-        type: "quote",
-        text,
-        attribution: sanitiseText((item as any)?.attribution ?? "", 160),
-      });
-      continue;
-    }
-
-    if (t === "divider") {
-      out.push({ type: "divider" });
-      continue;
-    }
-
-    if (t === "video") {
-      const parsed = parseVideo((item as any)?.url ?? (item as any)?.videoId ?? "");
-      if (!parsed) continue;
-      out.push({
-        type: "video",
-        provider: parsed.provider,
-        videoId: parsed.videoId,
-        title: sanitiseText((item as any)?.title ?? "", 200),
-      });
-      continue;
-    }
-
-    // Unknown type — dropped on purpose.
-  }
-
-  return out;
+  html = html.replace(/<(?![a-zA-Z/])/g, "&lt;");
+  return html.trim();
 }
+
+/* The block editor was replaced by the classic single-field editor
+ * above. No entry was ever saved in block form, so there is nothing
+ * to migrate and nothing left to read it.
+ */
 
 /** URL-safe slug from a title. */
 export function slugify(input: string): string {

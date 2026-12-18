@@ -156,13 +156,17 @@
         .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
         .then(function (r) {
           if (!r.ok) {
+            // A refused address, a rate limit or a server fault all say
+            // what actually happened, so an authorised user who mistyped
+            // doesn't sit waiting for an email that is never coming.
             show(r.body.error || 'Something went wrong. Please try again.', true);
+            btn.disabled = false;
             btn.textContent = 'Email me a link';
+            // The Turnstile token is single-use, so a retry needs a fresh one.
             if (window.turnstile) window.turnstile.reset();
             token = '';
             return;
           }
-          // Deliberately the same message whatever happened server-side.
           document.getElementById('formWrap').hidden = true;
           document.getElementById('sentMsg').textContent = r.body.message;
           document.getElementById('sent').hidden = false;

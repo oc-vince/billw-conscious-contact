@@ -69,7 +69,7 @@ export default async (req: Request, ctx: Context) => {
     const rows = await selectWhere<PressRow & { is_legacy: boolean }>(
       "cms_press",
       `slug=eq.${encodeURIComponent(slug)}&deleted_at=is.null`,
-      "slug,title,excerpt,hero_path,blocks,include_media_contact,status,publish_at,updated_at,is_legacy"
+      "slug,title,excerpt,hero_path,body_html,include_media_contact,status,publish_at,updated_at,is_legacy"
     );
     row = rows[0];
   } catch (err: any) {
