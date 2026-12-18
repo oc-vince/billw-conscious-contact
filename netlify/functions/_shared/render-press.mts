@@ -13,7 +13,9 @@
  */
 
 
-const SITE = "https://billwconsciouscontact.com";
+// Shared with render-podcasts.mts: the nav, footer and scroll/reveal
+// script are the site's chrome, not the press page's.
+export const SITE = "https://billwconsciouscontact.com";
 
 /** Escape for text content and double-quoted attributes. */
 export function h(v: unknown): string {
@@ -126,7 +128,7 @@ function mediaContactHtml(c: MediaContact): string {
 
 /* ── page chrome ─────────────────────────────────────────────────── */
 
-const NAV = `
+export const NAV = `
   <nav id="navbar">
     <a href="/" class="nav-logo">
       <span class="nav-logo-small">Bill W.</span>
@@ -147,7 +149,7 @@ const NAV = `
     </div>
   </nav>`;
 
-const FOOTER = `
+export const FOOTER = `
   <footer>
     <div class="footer-grid">
       <div class="footer-brand">
@@ -179,7 +181,7 @@ const FOOTER = `
     </div>
   </footer>`;
 
-const CHROME_SCRIPT = `
+export const CHROME_SCRIPT = `
   <script>
     var navbar = document.getElementById('navbar');
     window.addEventListener('scroll', function () {
@@ -199,7 +201,7 @@ const CHROME_SCRIPT = `
 /* .reveal starts at opacity 0 and the observer above fades it in. If the
  * script never runs — blocked, or an old browser — the whole article
  * would be invisible, so say so in markup rather than leave a blank page. */
-const NOSCRIPT_REVEAL =
+export const NOSCRIPT_REVEAL =
   `<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>`;
 
 /* ── the page ────────────────────────────────────────────────────── */
@@ -294,6 +296,126 @@ ${NAV}
         <div class="press-body reveal">${body}</div>
         <div class="press-end-mark reveal"># # #</div>
         ${row.include_media_contact && contact ? mediaContactHtml(contact) : ""}
+      </div>
+    </div>
+  </section>
+
+${FOOTER}
+${CHROME_SCRIPT}
+  <script src="/protect.js"><\/script>
+</body>
+</html>`;
+}
+
+/* ── the index ───────────────────────────────────────────────────── */
+
+export interface PressListRow {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  hero_path: string | null;
+  link_url: string | null;
+  publish_at: string | null;
+}
+
+/**
+ * Where an index card points.
+ *
+ * `link_url` wins when it is set — that is how the Press Kit card sends
+ * readers to a page that isn't a press article at all. Otherwise the
+ * entry has a page of its own.
+ */
+function entryHref(row: PressListRow): string {
+  const link = (row.link_url || "").trim();
+  if (link) return link;
+  return `/press/${row.slug}`;
+}
+
+function entryCard(row: PressListRow): string {
+  const href = entryHref(row);
+  const img = row.hero_path || "/images/press-hero-image.jpg";
+  const date = longDate(row.publish_at);
+
+  return `
+        <article class="press-entry reveal">
+          <a href="${h(href)}" class="press-entry-image-link" tabindex="-1" aria-hidden="true">
+            <img src="${h(img)}" alt="" class="press-entry-img" loading="lazy" decoding="async">
+          </a>
+          <div class="press-entry-body">
+            ${date ? `<div class="press-entry-date">${h(date)}</div>` : ""}
+            <h2 class="press-entry-title"><a href="${h(href)}">${h(row.title)}</a></h2>
+            ${row.excerpt ? `<p class="press-entry-summary">${h(row.excerpt)}</p>` : ""}
+            <a href="${h(href)}" class="press-entry-btn">Read More</a>
+          </div>
+        </article>`;
+}
+
+export function renderPressIndex(rows: PressListRow[]): string {
+  const url = `${SITE}/press`;
+  const desc =
+    "Browse press releases and media resources for Bill W. Conscious Contact, including official announcements and media coverage.";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-N5GCNJCG');<\/script>
+<!-- End Google Tag Manager -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link rel="canonical" href="${h(url)}">
+  <meta name="robots" content="index, follow">
+  <title>Press Releases &amp; Media Resources | Bill W. Conscious Contact</title>
+  <meta name="description" content="${h(desc)}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${h(url)}">
+  <meta property="og:title" content="Press Releases &amp; Media Resources">
+  <meta property="og:description" content="${h(desc)}">
+  <meta property="og:image" content="${SITE}/images/OG-image-1200x630.jpg">
+  <meta property="og:site_name" content="Bill W. Conscious Contact">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Press Releases &amp; Media Resources">
+  <meta name="twitter:description" content="${h(desc)}">
+  <meta name="twitter:image" content="${SITE}/images/OG-image-1200x630.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/press-list.css">
+  <link rel="stylesheet" href="/protect.css">
+  ${NOSCRIPT_REVEAL}
+  <script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Press Room & Media Resources",
+    headline: "Press Releases & Media Resources",
+    description: desc,
+    url,
+    publisher: { "@type": "Organization", name: "Bill W. Conscious Contact", url: SITE },
+  }).replace(/</g, "\\u003c")}<\/script>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N5GCNJCG"
+height="0" width="0" style="display:none;visibility:hidden"><\/iframe></noscript>
+${NAV}
+
+  <section class="hero" style="min-height:50vh;background:linear-gradient(to bottom, rgba(10,10,10,0.5), rgba(10,10,10,0.85), var(--black)), url('/images/press-hero-image.jpg') center 20% / cover no-repeat;">
+    <div class="hero-pretitle">Press</div>
+    <h1 class="hero-title" style="font-size:52px;">Press Releases &amp; Media Resources</h1>
+  </section>
+
+  <section class="section-pad" style="background: var(--black-light);">
+    <div class="container">
+      <div class="press-list">${
+        rows.length
+          ? rows.map(entryCard).join("\n")
+          : `<p class="press-entry-summary" style="text-align:center">Nothing here just yet. Please check back soon.</p>`
+      }
       </div>
     </div>
   </section>

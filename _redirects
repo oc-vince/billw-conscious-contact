@@ -16,7 +16,10 @@
 # /billw-presskit-firstrunfeatures/               /billw-presskit-firstrunfeatures.html   301!
 # /billw-presskit-firstrunfeatures                /billw-presskit-firstrunfeatures.html   301!
 
-/podcasts                                       /podcasts.html                          200
+# /podcasts is now rendered from the database by netlify/functions/podcasts.mts.
+# The rewrite that used to be here would run BEFORE functions and shadow it;
+# podcasts.html stays on disk and the function falls back to it if the
+# database is unreachable.
 
 # Admin dashboard. Sign-in page; the app itself comes in Phase 3.
 /bwcc-admin                                     /bwcc-admin/index.html                  200

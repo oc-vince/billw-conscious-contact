@@ -1,0 +1,94 @@
+/* Podcasts page styles.
+ *
+ * Lifted verbatim from the hand-built podcasts.html so the list
+ * rendered from the database is identical to the one it replaces. That
+ * page stays on disk as the renderer's fallback and keeps its own
+ * inline copy, so nothing about it changes.
+ */
+/* ── PODCASTS ──
+   Cards and tabs reuse the site's palette and type; nothing here
+   overrides styles.css beyond this page's own classes. */
+.pod-wrap { max-width: 860px; margin: 0 auto; }
+
+.pod-tabs {
+  display: flex; flex-wrap: wrap; gap: 0.75rem;
+  justify-content: center; margin-bottom: 3rem;
+}
+
+.pod-tab {
+  font-family: var(--font-ui);
+  font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase;
+  padding: 0.85rem 1.9rem;
+  background: transparent;
+  border: 1px solid rgba(201,168,76,0.35);
+  color: rgba(245,240,230,0.75);
+  cursor: pointer;
+  transition: background .3s ease, color .3s ease, border-color .3s ease;
+}
+.pod-tab:hover { border-color: var(--gold); color: var(--cream); }
+.pod-tab[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--gold-dark), var(--gold) 50%, var(--gold-light));
+  border-color: var(--gold);
+  color: #0a0a0a;
+}
+.pod-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.pod-group {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+  font-weight: 500; color: var(--gold);
+  margin: 3rem 0 0.5rem;
+}
+.pod-group:first-child { margin-top: 0; }
+
+.pod-card { border-top: 1px solid rgba(201,168,76,0.18); padding: 1.6rem 0; }
+
+.pod-meta {
+  font-family: var(--font-ui);
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--gold); margin: 0 0 0.5rem;
+}
+
+.pod-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem; font-weight: 500; line-height: 1.35;
+  color: var(--cream); margin: 0 0 0.6rem;
+}
+
+.pod-summary {
+  font-size: 1rem; font-weight: 300; line-height: 1.7;
+  color: rgba(245,240,230,0.75); margin: 0 0 0.9rem;
+}
+
+.pod-links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; }
+
+/* .btn is display:inline sitewide, so a wrapped label would break the
+   background into offset rectangles. inline-block keeps each one solid. */
+.pod-btn {
+  display: inline-block;
+  font-family: var(--font-ui);
+  font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid rgba(201,168,76,0.4);
+  color: var(--gold); text-decoration: none;
+  transition: border-color .3s ease, color .3s ease, background .3s ease;
+}
+.pod-btn:hover { border-color: var(--gold); color: var(--cream); }
+.pod-btn-primary {
+  background: linear-gradient(135deg, var(--gold-dark), var(--gold) 50%, var(--gold-light));
+  border-color: var(--gold); color: #0a0a0a;
+}
+.pod-btn-primary:hover { color: #0a0a0a; opacity: 0.9; }
+
+.pod-note {
+  font-size: 0.85rem; font-weight: 300; line-height: 1.7;
+  color: rgba(245,240,230,0.45);
+  margin: 2.5rem 0 0; padding-top: 1.5rem;
+  border-top: 1px solid rgba(201,168,76,0.18);
+}
+
+@media (max-width: 600px) {
+  .pod-tabs { gap: 0.5rem; }
+  .pod-tab { flex: 1 1 auto; padding: 0.8rem 1rem; font-size: 0.6rem; letter-spacing: 0.14em; }
+  .pod-btn { font-size: 0.58rem; padding: 0.55rem 0.9rem; }
+}
