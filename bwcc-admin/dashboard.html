@@ -17,89 +17,112 @@
       --gold:#c9a84c; --gold-light:#e8d48b; --gold-dark:#a07c2a;
       --cream:#f5f0e6; --black:#0a0a0a; --panel:#141414; --panel-2:#0e0e0e;
       --line:rgba(201,168,76,.18); --muted:rgba(245,240,230,.55);
+      --danger:#e08a84;
     }
     * { box-sizing:border-box; }
-    body {
-      margin:0; min-height:100vh; background:var(--black); color:var(--cream);
-      font-family:Inter,system-ui,sans-serif; font-size:15px; line-height:1.5;
-    }
+    body { margin:0; min-height:100vh; background:var(--black); color:var(--cream);
+           font-family:Inter,system-ui,sans-serif; font-size:15px; line-height:1.5; }
     a { color:var(--gold); }
+    button, input, select, textarea { font:inherit; color:inherit; }
 
-    header {
-      display:flex; align-items:center; justify-content:space-between; gap:1rem;
-      padding:1.1rem 1.5rem; border-bottom:1px solid var(--line); background:var(--panel);
-      flex-wrap:wrap;
-    }
+    header { display:flex; align-items:center; justify-content:space-between; gap:1rem;
+             padding:1.1rem 1.5rem; border-bottom:1px solid var(--line);
+             background:var(--panel); flex-wrap:wrap; }
     .brand { font-family:Cinzel,Georgia,serif; font-size:.8rem; letter-spacing:.2em;
              text-transform:uppercase; color:var(--gold); }
     .brand small { display:block; font-family:Inter,sans-serif; font-size:.62rem;
                    letter-spacing:.14em; color:var(--muted); margin-top:.25rem; }
     .who { display:flex; align-items:center; gap:.9rem; font-size:.78rem; color:var(--muted); }
-    .btn {
-      font:inherit; font-size:.62rem; letter-spacing:.16em; text-transform:uppercase;
-      padding:.6rem 1.1rem; background:transparent; border:1px solid rgba(201,168,76,.35);
-      color:var(--gold); cursor:pointer;
-    }
-    .btn:hover { border-color:var(--gold); color:var(--cream); }
 
-    .wrap { max-width:1100px; margin:0 auto; padding:1.75rem 1.5rem 4rem; }
+    .btn { font-size:.62rem; letter-spacing:.16em; text-transform:uppercase;
+           padding:.6rem 1.1rem; background:transparent;
+           border:1px solid rgba(201,168,76,.35); color:var(--gold); cursor:pointer; }
+    .btn:hover:not(:disabled) { border-color:var(--gold); color:var(--cream); }
+    .btn:disabled { opacity:.4; cursor:not-allowed; }
+    .btn.pri { background:linear-gradient(135deg,var(--gold-dark),var(--gold) 50%,var(--gold-light));
+               border-color:var(--gold); color:#0a0a0a; }
+    .btn.pri:hover:not(:disabled) { opacity:.9; color:#0a0a0a; }
+    .btn.dgr { border-color:rgba(224,138,132,.4); color:var(--danger); }
+    .btn.dgr:hover:not(:disabled) { border-color:var(--danger); color:var(--danger); }
 
-    .tabs { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:1.75rem; }
-    .tab {
-      font:inherit; font-size:.64rem; letter-spacing:.18em; text-transform:uppercase;
-      padding:.8rem 1.4rem; background:transparent; border:1px solid rgba(201,168,76,.3);
-      color:rgba(245,240,230,.72); cursor:pointer;
-    }
+    .wrap { max-width:1240px; margin:0 auto; padding:1.5rem 1.5rem 4rem; }
+    .tabs { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:1.5rem; align-items:center; }
+    .tab { font-size:.64rem; letter-spacing:.18em; text-transform:uppercase;
+           padding:.8rem 1.4rem; background:transparent;
+           border:1px solid rgba(201,168,76,.3); color:rgba(245,240,230,.72); cursor:pointer; }
     .tab:hover { border-color:var(--gold); color:var(--cream); }
-    .tab[aria-selected="true"] {
-      background:linear-gradient(135deg,var(--gold-dark),var(--gold) 50%,var(--gold-light));
-      border-color:var(--gold); color:#0a0a0a;
-    }
+    .tab[aria-selected="true"] { background:linear-gradient(135deg,var(--gold-dark),var(--gold) 50%,var(--gold-light));
+                                 border-color:var(--gold); color:#0a0a0a; }
     .tab .n { opacity:.6; margin-left:.45rem; }
+    .spacer { flex:1; }
+
+    .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:1.25rem; align-items:start; }
+    @media (max-width:980px) { .cols { grid-template-columns:1fr; } }
 
     .panel { border:1px solid var(--line); background:var(--panel-2); }
-    .panel-head {
-      display:flex; align-items:center; justify-content:space-between; gap:1rem;
-      padding:1rem 1.25rem; border-bottom:1px solid var(--line);
-    }
-    .panel-head h2 { margin:0; font-size:.66rem; letter-spacing:.2em;
-                     text-transform:uppercase; color:var(--muted); font-weight:500; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:1rem;
+                  padding:.95rem 1.15rem; border-bottom:1px solid var(--line); }
+    .panel-head h2 { margin:0; font-size:.66rem; letter-spacing:.2em; text-transform:uppercase;
+                     color:var(--muted); font-weight:500; }
+    .rows { max-height:560px; overflow-y:auto; }
 
-    .row {
-      display:grid; grid-template-columns:1fr auto; gap:1rem; align-items:start;
-      width:100%; text-align:left; padding:1.05rem 1.25rem;
-      background:transparent; border:none; border-bottom:1px solid rgba(201,168,76,.1);
-      color:inherit; font:inherit; cursor:default;
-    }
+    .row { display:grid; grid-template-columns:1fr auto; gap:.8rem; align-items:start;
+           width:100%; text-align:left; padding:.9rem 1.15rem; background:transparent;
+           border:none; border-bottom:1px solid rgba(201,168,76,.1); color:inherit; cursor:pointer; }
+    .row:hover { background:rgba(201,168,76,.05); }
+    .row[aria-current="true"] { background:rgba(201,168,76,.09); box-shadow:inset 3px 0 0 var(--gold); }
     .row:last-child { border-bottom:none; }
-    .row-title { display:block; color:var(--cream); font-size:.95rem; line-height:1.4; }
-    .row-meta { display:block; margin-top:.3rem; font-size:.75rem; color:var(--muted); }
-    .row-links { margin-top:.5rem; display:flex; flex-wrap:wrap; gap:.35rem; }
-    .chip {
-      font-size:.6rem; letter-spacing:.08em; padding:.25rem .55rem;
-      border:1px solid rgba(201,168,76,.3); color:var(--gold);
-    }
-    .group-head {
-      padding:1.1rem 1.25rem .5rem; font-family:Cinzel,Georgia,serif;
-      font-size:.95rem; color:var(--gold); border-bottom:1px solid rgba(201,168,76,.1);
-    }
+    .row-title { display:block; font-size:.92rem; line-height:1.35; color:var(--cream); }
+    .row-meta { display:block; margin-top:.25rem; font-size:.72rem; color:var(--muted); }
+    .group-head { padding:1rem 1.15rem .4rem; font-family:Cinzel,Georgia,serif;
+                  font-size:.9rem; color:var(--gold); }
 
-    .pill { font-size:.58rem; letter-spacing:.12em; text-transform:uppercase;
-            padding:.3rem .6rem; white-space:nowrap; }
-    .pill.live { background:rgba(125,196,155,.12); color:#7dc49b; border:1px solid rgba(125,196,155,.3); }
-    .pill.draft { background:rgba(220,167,95,.1); color:#dca75f; border:1px solid rgba(220,167,95,.3); }
-    .pill.sched { background:rgba(201,168,76,.1); color:var(--gold); border:1px solid rgba(201,168,76,.3); }
+    .pill { font-size:.56rem; letter-spacing:.12em; text-transform:uppercase;
+            padding:.28rem .55rem; white-space:nowrap; }
+    .pill.live  { background:rgba(125,196,155,.12); color:#7dc49b; border:1px solid rgba(125,196,155,.3); }
+    .pill.draft { background:rgba(220,167,95,.1);  color:#dca75f; border:1px solid rgba(220,167,95,.3); }
+    .pill.sched { background:rgba(201,168,76,.1);  color:var(--gold); border:1px solid rgba(201,168,76,.3); }
+    .pill.trash { background:rgba(224,138,132,.1); color:var(--danger); border:1px solid rgba(224,138,132,.3); }
 
-    .state { padding:3rem 1.25rem; text-align:center; color:var(--muted); font-size:.9rem; }
-    .note {
-      margin-top:1.5rem; padding:1rem 1.25rem; border:1px solid var(--line);
-      background:rgba(201,168,76,.05); font-size:.82rem; line-height:1.7; color:rgba(245,240,230,.7);
-    }
+    .form { padding:1.15rem; display:grid; gap:1rem; }
+    .fld label { display:block; font-size:.6rem; letter-spacing:.16em; text-transform:uppercase;
+                 color:var(--muted); margin-bottom:.4rem; }
+    .in { width:100%; padding:.7rem .85rem; background:rgba(255,255,255,.04);
+          border:1px solid rgba(201,168,76,.22); color:var(--cream); font-size:.9rem; }
+    .in:focus { outline:none; border-color:var(--gold); background:rgba(255,255,255,.07); }
+    textarea.in { resize:vertical; min-height:70px; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    @media (max-width:560px) { .two { grid-template-columns:1fr; } }
+    .hint { display:block; margin-top:.35rem; font-size:.7rem; color:rgba(245,240,230,.4); }
+
+    .links { display:grid; gap:.5rem; }
+    .link-row { display:grid; grid-template-columns:150px minmax(0,1fr) auto; gap:.5rem; align-items:center; }
+    @media (max-width:560px) { .link-row { grid-template-columns:1fr auto; } }
+    .lnk-del { width:34px; height:34px; line-height:1; background:transparent;
+               border:1px solid rgba(201,168,76,.25); color:var(--muted); cursor:pointer; }
+    .lnk-del:hover { color:var(--danger); border-color:var(--danger); }
+
+    .rt-bar { display:flex; gap:.3rem; flex-wrap:wrap; padding:.5rem;
+              border:1px solid rgba(201,168,76,.22); border-bottom:none; background:rgba(255,255,255,.03); }
+    .rt-bar button { min-width:32px; padding:.35rem .5rem; background:transparent;
+                     border:1px solid transparent; color:var(--muted); cursor:pointer; font-size:.8rem; }
+    .rt-bar button:hover { color:var(--cream); border-color:rgba(201,168,76,.3); }
+    .rt-body { min-height:200px; max-height:380px; overflow-y:auto; padding:.9rem;
+               border:1px solid rgba(201,168,76,.22); background:rgba(255,255,255,.04); font-size:.92rem; }
+    .rt-body:focus { outline:none; border-color:var(--gold); }
+    .rt-body h2, .rt-body h3 { font-family:Cinzel,Georgia,serif; color:var(--gold); }
+    .rt-body a { color:var(--gold-light); }
+
+    .foot { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;
+            padding:1rem 1.15rem; border-top:1px solid var(--line); }
+    .state { padding:2.5rem 1.15rem; text-align:center; color:var(--muted); font-size:.88rem; }
+    .toast { position:fixed; left:50%; bottom:1.75rem; transform:translateX(-50%);
+             background:var(--panel); border:1px solid var(--gold); color:var(--cream);
+             padding:.8rem 1.4rem; font-size:.82rem; z-index:50; }
+    .confirm { padding:.9rem 1.15rem; border-top:1px solid rgba(224,138,132,.3);
+               background:rgba(224,138,132,.06); display:flex; gap:.6rem;
+               align-items:center; flex-wrap:wrap; font-size:.82rem; }
     [hidden] { display:none !important; }
-    @media (max-width:640px) {
-      header { padding:1rem; } .wrap { padding:1.25rem 1rem 3rem; }
-      .who span.email { display:none; }
-    }
   </style>
 </head>
 <body>
@@ -107,7 +130,7 @@
   <header>
     <div class="brand">Conscious Contact<small>Content dashboard</small></div>
     <div class="who">
-      <span class="email" id="whoami">…</span>
+      <span id="whoami">…</span>
       <button class="btn" type="button" id="signout">Sign out</button>
     </div>
   </header>
@@ -118,156 +141,440 @@
       <button class="tab" role="tab" id="tab-interview" aria-selected="true">Interviews <span class="n" id="n-interview"></span></button>
       <button class="tab" role="tab" id="tab-talk"      aria-selected="false">A.A. Talks <span class="n" id="n-talk"></span></button>
       <button class="tab" role="tab" id="tab-post"      aria-selected="false">Blog posts <span class="n" id="n-post"></span></button>
+      <span class="spacer"></span>
+      <button class="tab" type="button" id="tab-trash" aria-selected="false">Trash <span class="n" id="n-trash"></span></button>
     </div>
 
-    <section class="panel">
-      <div class="panel-head">
-        <h2 id="listTitle">Interviews</h2>
-        <button class="btn" type="button" id="newBtn" disabled title="Editing arrives in the next phase">+ New</button>
-      </div>
-      <div id="list"><div class="state">Loading…</div></div>
-    </section>
+    <div class="cols">
 
-    <p class="note" id="phaseNote">
-      This is the read-only view. Adding, editing and publishing arrive in the next phase —
-      for now the dashboard shows exactly what is in the database, newest first.
-    </p>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="listTitle">Interviews</h2>
+          <button class="btn pri" type="button" id="newBtn">+ New</button>
+        </div>
+        <div class="rows" id="list"><div class="state">Loading…</div></div>
+      </section>
 
+      <section class="panel" id="editor">
+        <div class="panel-head">
+          <h2 id="editTitle">Edit entry</h2>
+          <span id="savedNote" style="font-size:.7rem;color:var(--muted)"></span>
+        </div>
+
+        <div class="form" id="form">
+          <div class="fld">
+            <label for="f-title">Title</label>
+            <input class="in" id="f-title" type="text" placeholder="Give this entry a title">
+          </div>
+
+          <div class="fld" id="fld-slug" hidden>
+            <label for="f-slug">Web address</label>
+            <input class="in" id="f-slug" type="text" placeholder="made-from-the-title">
+            <span class="hint">billwconsciouscontact.com/blog/<span id="slugPreview"></span></span>
+          </div>
+
+          <div class="fld" id="fld-show" hidden>
+            <label for="f-show">Show or event</label>
+            <input class="in" id="f-show" type="text" placeholder="e.g. The Cup of Joe Show">
+          </div>
+
+          <div class="fld" id="fld-group" hidden>
+            <label for="f-group">Section</label>
+            <input class="in" id="f-group" type="text" list="groups" placeholder="Which heading this sits under">
+            <datalist id="groups">
+              <option>A.A. history</option>
+              <option>Speaker talks</option>
+              <option>Workshops and retreats with Bill C. and Matthew M.</option>
+            </datalist>
+          </div>
+
+          <div class="fld" id="fld-duration" hidden>
+            <label for="f-duration">Length</label>
+            <input class="in" id="f-duration" type="text" placeholder="e.g. 1 hr 17 min">
+          </div>
+
+          <div class="fld" id="fld-summary" hidden>
+            <label for="f-summary">Short summary — optional</label>
+            <textarea class="in" id="f-summary" rows="2" placeholder="One or two sentences."></textarea>
+          </div>
+
+          <div class="fld" id="fld-excerpt" hidden>
+            <label for="f-excerpt">Excerpt</label>
+            <textarea class="in" id="f-excerpt" rows="2" placeholder="Shown on the blog index and when shared."></textarea>
+          </div>
+
+          <div class="fld" id="fld-links" hidden>
+            <label>Buttons</label>
+            <div class="links" id="links"></div>
+            <button class="btn" type="button" id="addLink" style="margin-top:.5rem">+ Add a button</button>
+            <span class="hint">The first is gold, the rest outlined. YouTube, Spotify, Apple, XA-Speakers, Part 1…</span>
+          </div>
+
+          <div class="fld" id="fld-body" hidden>
+            <label for="f-body">Body</label>
+            <div class="rt-bar" id="rtBar">
+              <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+              <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+              <button type="button" data-cmd="h2" title="Heading">H2</button>
+              <button type="button" data-cmd="h3" title="Sub-heading">H3</button>
+              <button type="button" data-cmd="insertUnorderedList" title="Bullets">&bull;</button>
+              <button type="button" data-cmd="createLink" title="Link">&#128279;</button>
+              <button type="button" data-cmd="removeFormat" title="Clear formatting">✦</button>
+            </div>
+            <div class="rt-body" id="f-body" contenteditable="true" role="textbox" aria-multiline="true"></div>
+            <span class="hint">Pasted formatting is cleaned when you save.</span>
+          </div>
+
+          <div class="two">
+            <div class="fld">
+              <label for="f-date" id="dateLabel">Date</label>
+              <input class="in" id="f-date" type="date">
+              <span class="hint">A future date keeps it hidden until then.</span>
+            </div>
+            <div class="fld">
+              <label for="f-status">Status</label>
+              <select class="in" id="f-status">
+                <option value="draft">Draft — only you can see it</option>
+                <option value="published">Published — live on the site</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot" id="editFoot">
+          <button class="btn pri" type="button" id="saveBtn">Save</button>
+          <button class="btn" type="button" id="publishBtn">Publish</button>
+          <span class="spacer"></span>
+          <button class="btn dgr" type="button" id="trashBtn">Move to trash</button>
+        </div>
+
+        <div class="foot" id="trashFoot" hidden>
+          <button class="btn pri" type="button" id="restoreBtn">Restore</button>
+          <span class="spacer"></span>
+          <button class="btn dgr" type="button" id="purgeBtn">Delete permanently</button>
+        </div>
+
+        <div class="confirm" id="confirmBox" hidden>
+          <span id="confirmText"></span>
+          <span class="spacer"></span>
+          <button class="btn" type="button" id="confirmNo">Cancel</button>
+          <button class="btn dgr" type="button" id="confirmYes">Yes, delete</button>
+        </div>
+      </section>
+
+    </div>
   </div>
 
   <script>
   (function () {
     'use strict';
 
-    var KINDS = ['interview', 'talk', 'post'];
-    var TITLES = { interview: 'Interviews', talk: 'A.A. Talks', post: 'Blog posts' };
-    var cache = {};
-    var kind = 'interview';
+    var KINDS = ['interview','talk','post'];
+    var TITLES = { interview:'Interviews', talk:'A.A. Talks', post:'Blog posts' };
+    var kind = 'interview', trashMode = false, entries = [], cur = null, me = null;
 
     var $ = function (id) { return document.getElementById(id); };
+    function esc(s){ var d=document.createElement('div'); d.textContent = s==null?'':s; return d.innerHTML; }
 
-    function esc(s) {
-      var d = document.createElement('div');
-      d.textContent = s == null ? '' : s;
-      return d.innerHTML;
+    function niceDate(iso){
+      if(!iso) return 'No date';
+      var p=String(iso).slice(0,10).split('-');
+      var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return Number(p[2])+' '+m[Number(p[1])-1]+' '+p[0];
     }
 
-    function niceDate(iso) {
-      if (!iso) return 'No date';
-      var p = String(iso).slice(0, 10).split('-');
-      var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      return Number(p[2]) + ' ' + m[Number(p[1]) - 1] + ' ' + p[0];
+    function toast(msg){
+      var old=document.querySelector('.toast'); if(old) old.remove();
+      var t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status');
+      t.textContent=msg; document.body.appendChild(t);
+      setTimeout(function(){ t.remove(); },2400);
     }
 
-    // "Scheduled" isn't stored — it's published with a date still ahead.
-    function pill(e) {
-      if (e.status !== 'published') return '<span class="pill draft">Draft</span>';
-      var when = e.publish_at || e.sort_date;
-      if (when && new Date(when).getTime() > Date.now()) {
-        return '<span class="pill sched">Scheduled</span>';
-      }
+    function pill(e){
+      if(e.deleted_at) return '<span class="pill trash">Trash</span>';
+      if(e.status!=='published') return '<span class="pill draft">Draft</span>';
+      var when=e.publish_at||e.sort_date;
+      if(when && new Date(when).getTime()>Date.now()) return '<span class="pill sched">Scheduled</span>';
       return '<span class="pill live">Live</span>';
     }
 
-    function rowHtml(e) {
-      var meta = [];
-      if (e.show_name) meta.push(esc(e.show_name));
-      if (e.duration) meta.push(esc(e.duration));
-      meta.push(niceDate(e.publish_at || e.sort_date));
-      if (e.slug) meta.push('/blog/' + esc(e.slug));
-
-      var links = (e.links || []).map(function (l) {
-        return '<span class="chip">' + esc(l.label || 'Link') + '</span>';
-      }).join('');
-
-      return '<div class="row">' +
-        '<span><span class="row-title">' + esc(e.title || 'Untitled') + '</span>' +
-        '<span class="row-meta">' + meta.join(' &middot; ') + '</span>' +
-        (links ? '<span class="row-links">' + links + '</span>' : '') +
-        '</span>' + pill(e) + '</div>';
+    function slugify(s){
+      return String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'')
+        .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
     }
 
-    function render(entries) {
-      var box = $('list');
-      if (!entries.length) {
-        box.innerHTML = '<div class="state">Nothing here yet.</div>';
-        return;
-      }
-      if (kind !== 'talk') {
-        box.innerHTML = entries.map(rowHtml).join('');
-        return;
-      }
-      // Talks are grouped by section, in the order the page shows them.
-      var order = [], groups = {};
-      entries.forEach(function (e) {
-        var g = e.group_name || 'Other';
-        if (!groups[g]) { groups[g] = []; order.push(g); }
-        groups[g].push(e);
-      });
-      box.innerHTML = order.map(function (g) {
-        return '<div class="group-head">' + esc(g) + '</div>' +
-               groups[g].map(rowHtml).join('');
-      }).join('');
+    // ── list ────────────────────────────────────────────────
+    function rowHtml(e){
+      var meta=[];
+      if(e.show_name) meta.push(esc(e.show_name));
+      if(e.duration) meta.push(esc(e.duration));
+      if(e.slug) meta.push('/blog/'+esc(e.slug));
+      meta.push(niceDate(e.deleted_at||e.publish_at||e.sort_date));
+      return '<button class="row" type="button" data-id="'+e.id+'" aria-current="'+(cur&&cur.id===e.id)+'">'+
+        '<span><span class="row-title">'+esc(e.title||'Untitled')+'</span>'+
+        '<span class="row-meta">'+meta.join(' &middot; ')+'</span></span>'+pill(e)+'</button>';
     }
 
-    function load(k) {
-      kind = k;
-      KINDS.forEach(function (x) {
-        $('tab-' + x).setAttribute('aria-selected', String(x === k));
+    function renderList(){
+      var box=$('list');
+      if(!entries.length){
+        box.innerHTML='<div class="state">'+(trashMode?'The trash is empty.':'Nothing here yet. Choose <b>+ New</b>.')+'</div>';
+        return;
+      }
+      if(kind==='talk' && !trashMode){
+        var order=[],g={};
+        entries.forEach(function(e){ var k=e.group_name||'Other'; if(!g[k]){g[k]=[];order.push(k);} g[k].push(e); });
+        box.innerHTML=order.map(function(k){
+          return '<div class="group-head">'+esc(k)+'</div>'+g[k].map(rowHtml).join('');
+        }).join('');
+      } else {
+        box.innerHTML=entries.map(rowHtml).join('');
+      }
+    }
+
+    // ── form ────────────────────────────────────────────────
+    function isPost(){ return kind==='post'; }
+
+    function showFields(){
+      var post=isPost();
+      $('fld-slug').hidden=!post; $('fld-excerpt').hidden=!post; $('fld-body').hidden=!post;
+      $('fld-show').hidden=post; $('fld-duration').hidden=post;
+      $('fld-summary').hidden=post; $('fld-links').hidden=post;
+      $('fld-group').hidden=!(kind==='talk');
+      $('dateLabel').textContent = post ? 'Publish date' : 'Date (sets the order)';
+      $('editFoot').hidden=trashMode;
+      $('trashFoot').hidden=!trashMode;
+      $('purgeBtn').hidden = !(me && me.role==='owner');
+    }
+
+    function renderLinks(links){
+      var box=$('links'); box.innerHTML='';
+      (links||[]).forEach(function(l,i){
+        var r=document.createElement('div'); r.className='link-row';
+        r.innerHTML='<input class="in lnk-label" type="text" value="'+esc(l.label)+'" placeholder="Button label" aria-label="Button label">'+
+          '<input class="in lnk-url" type="url" value="'+esc(l.url)+'" placeholder="https://" aria-label="Button address">'+
+          '<button class="lnk-del" type="button" data-i="'+i+'" aria-label="Remove">&times;</button>';
+        box.appendChild(r);
       });
-      $('listTitle').textContent = TITLES[k];
+    }
 
-      if (cache[k]) { render(cache[k]); return; }
-      $('list').innerHTML = '<div class="state">Loading…</div>';
+    function readLinks(){
+      var out=[];
+      $('links').querySelectorAll('.link-row').forEach(function(r){
+        var l=r.querySelector('.lnk-label').value.trim();
+        var u=r.querySelector('.lnk-url').value.trim();
+        if(l||u) out.push({label:l,url:u});
+      });
+      return out;
+    }
 
-      fetch('/api/admin/entries?kind=' + encodeURIComponent(k), { cache: 'no-store' })
-        .then(function (r) {
-          if (r.status === 401) { location.replace('/bwcc-admin'); return null; }
-          return r.json();
+    function loadForm(e){
+      cur=e; showFields();
+      $('editTitle').textContent = e ? (e.id ? 'Edit entry' : 'New entry') : 'Nothing selected';
+      $('savedNote').textContent='';
+      $('confirmBox').hidden=true;
+      if(!e){ $('form').hidden=true; $('editFoot').hidden=true; $('trashFoot').hidden=true; return; }
+      $('form').hidden=false;
+
+      $('f-title').value=e.title||'';
+      $('f-slug').value=e.slug||'';
+      $('slugPreview').textContent=e.slug||'';
+      $('f-show').value=e.show_name||'';
+      $('f-group').value=e.group_name||'';
+      $('f-duration').value=e.duration||'';
+      $('f-summary').value=e.summary||'';
+      $('f-excerpt').value=e.excerpt||'';
+      $('f-body').innerHTML=e.body_html||'';
+      $('f-status').value=e.status||'draft';
+      var d=e.publish_at||e.sort_date;
+      $('f-date').value=d?String(d).slice(0,10):'';
+      renderLinks(e.links||[]);
+      renderList();
+    }
+
+    function collect(){
+      var body={ kind:kind, status:$('f-status').value, title:$('f-title').value };
+      if(isPost()){
+        body.slug=$('f-slug').value;
+        body.excerpt=$('f-excerpt').value;
+        body.body_html=$('f-body').innerHTML;
+        body.publish_at=$('f-date').value||null;
+      } else {
+        body.show_name=$('f-show').value;
+        body.duration=$('f-duration').value;
+        body.summary=$('f-summary').value;
+        body.links=readLinks();
+        body.sort_date=$('f-date').value||null;
+        if(kind==='talk') body.group_name=$('f-group').value;
+      }
+      return body;
+    }
+
+    // ── data ────────────────────────────────────────────────
+    function load(k, trash){
+      kind = k || kind; trashMode = !!trash;
+      KINDS.forEach(function(x){ $('tab-'+x).setAttribute('aria-selected', String(!trashMode && x===kind)); });
+      $('tab-trash').setAttribute('aria-selected', String(trashMode));
+      $('listTitle').textContent = trashMode ? 'Trash — '+TITLES[kind] : TITLES[kind];
+      $('newBtn').disabled = trashMode;
+      $('list').innerHTML='<div class="state">Loading…</div>';
+
+      var q='/api/admin/entries?kind='+encodeURIComponent(kind)+(trashMode?'&trash=1':'');
+      return fetch(q,{cache:'no-store'})
+        .then(function(r){ if(r.status===401){ location.replace('/bwcc-admin'); return null; } return r.json(); })
+        .then(function(d){
+          if(!d) return;
+          if(d.error){ $('list').innerHTML='<div class="state">'+esc(d.error)+'</div>'; return; }
+          entries=d.entries||[];
+          if(!trashMode) $('n-'+kind).textContent=entries.length;
+          cur=null; loadForm(entries[0]||null);
+          renderList();
         })
-        .then(function (d) {
-          if (!d) return;
-          if (d.error) { $('list').innerHTML = '<div class="state">' + esc(d.error) + '</div>'; return; }
-          cache[k] = d.entries || [];
-          $('n-' + k).textContent = cache[k].length;
-          render(cache[k]);
-        })
-        .catch(function () {
-          $('list').innerHTML = '<div class="state">Could not reach the server.</div>';
+        .catch(function(){ $('list').innerHTML='<div class="state">Could not reach the server.</div>'; });
+    }
+
+    function send(method, payload, id){
+      var q='/api/admin/entry'+(id?('?id='+encodeURIComponent(id)+'&kind='+encodeURIComponent(kind)):'');
+      return fetch(q,{
+        method:method,
+        headers:{'Content-Type':'application/json'},
+        body: method==='DELETE'?undefined:JSON.stringify(payload)
+      }).then(function(r){
+        if(r.status===401){ location.replace('/bwcc-admin'); return null; }
+        return r.json().then(function(b){ return {ok:r.ok, body:b}; });
+      });
+    }
+
+    // ── actions ─────────────────────────────────────────────
+    $('newBtn').addEventListener('click', function(){
+      loadForm({ id:null, status:'draft', links:[], group_name:(kind==='talk'?($('f-group').value||'A.A. history'):null) });
+      $('f-title').focus();
+    });
+
+    $('saveBtn').addEventListener('click', function(){ save(false); });
+    $('publishBtn').addEventListener('click', function(){ $('f-status').value='published'; save(true); });
+
+    function save(publishing){
+      if(!cur) return;
+      var payload=collect();
+      $('saveBtn').disabled=true; $('publishBtn').disabled=true;
+      var p = cur.id ? send('PATCH',payload,cur.id) : send('POST',payload);
+      p.then(function(r){
+        $('saveBtn').disabled=false; $('publishBtn').disabled=false;
+        if(!r) return;
+        if(!r.ok){ toast(r.body.error||'Could not save.'); return; }
+        toast(publishing?'Published':'Saved');
+        $('savedNote').textContent='Saved just now';
+        var id=r.body.entry.id;
+        load(kind,false).then(function(){
+          var found=entries.filter(function(e){return e.id===id;})[0];
+          if(found) loadForm(found);
         });
+      }).catch(function(){
+        $('saveBtn').disabled=false; $('publishBtn').disabled=false;
+        toast('Could not reach the server.');
+      });
     }
 
-    KINDS.forEach(function (k) {
-      $('tab-' + k).addEventListener('click', function () { load(k); });
+    $('trashBtn').addEventListener('click', function(){
+      if(!cur||!cur.id) return;
+      send('PATCH',{kind:kind,action:'trash'},cur.id).then(function(r){
+        if(!r) return;
+        if(!r.ok){ toast(r.body.error||'Could not move to trash.'); return; }
+        toast('Moved to trash');
+        load(kind,false);
+      });
     });
 
-    $('signout').addEventListener('click', function () {
-      fetch('/api/admin/session', { method: 'POST' })
-        .then(function () { location.replace('/bwcc-admin'); })
-        .catch(function () { location.replace('/bwcc-admin'); });
+    $('restoreBtn').addEventListener('click', function(){
+      if(!cur||!cur.id) return;
+      send('PATCH',{kind:kind,action:'restore'},cur.id).then(function(r){
+        if(!r) return;
+        if(!r.ok){ toast(r.body.error||'Could not restore.'); return; }
+        toast('Restored');
+        load(kind,true);
+      });
     });
 
-    // Confirm the session before drawing anything. The server checks
-    // again on every request; this only decides what to show.
-    fetch('/api/admin/session', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.signedIn) { location.replace('/bwcc-admin'); return; }
-        $('whoami').textContent = d.username;
-        load('interview');
-        // counts for the other tabs, so the tally is right before you click
-        ['talk', 'post'].forEach(function (k) {
-          fetch('/api/admin/entries?kind=' + k, { cache: 'no-store' })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d2) {
-              if (!d2 || d2.error) return;
-              cache[k] = d2.entries || [];
-              $('n-' + k).textContent = cache[k].length;
-            })
-            .catch(function () {});
+    $('purgeBtn').addEventListener('click', function(){
+      if(!cur||!cur.id) return;
+      $('confirmText').textContent='Delete “'+(cur.title||'Untitled')+'” for good? This cannot be undone.';
+      $('confirmBox').hidden=false;
+    });
+    $('confirmNo').addEventListener('click', function(){ $('confirmBox').hidden=true; });
+    $('confirmYes').addEventListener('click', function(){
+      if(!cur||!cur.id) return;
+      send('DELETE',null,cur.id).then(function(r){
+        $('confirmBox').hidden=true;
+        if(!r) return;
+        if(!r.ok){ toast(r.body.error||'Could not delete.'); return; }
+        toast('Deleted permanently');
+        load(kind,true);
+      });
+    });
+
+    $('list').addEventListener('click', function(ev){
+      var b=ev.target.closest('.row'); if(!b) return;
+      var id=b.getAttribute('data-id');
+      loadForm(entries.filter(function(e){return String(e.id)===id;})[0]||null);
+    });
+
+    $('addLink').addEventListener('click', function(){
+      var l=readLinks(); l.push({label:'',url:''}); renderLinks(l);
+      var f=$('links').querySelectorAll('.lnk-label'); if(f.length) f[f.length-1].focus();
+    });
+    $('links').addEventListener('click', function(ev){
+      var b=ev.target.closest('.lnk-del'); if(!b) return;
+      var l=readLinks(); l.splice(Number(b.getAttribute('data-i')),1); renderLinks(l);
+    });
+
+    $('f-title').addEventListener('input', function(){
+      if(isPost() && cur && !cur.id && !$('f-slug').value.trim()){
+        $('slugPreview').textContent=slugify($('f-title').value);
+      }
+    });
+    $('f-slug').addEventListener('input', function(){ $('slugPreview').textContent=slugify($('f-slug').value); });
+
+    $('rtBar').addEventListener('click', function(ev){
+      var b=ev.target.closest('button'); if(!b) return;
+      var cmd=b.getAttribute('data-cmd');
+      $('f-body').focus();
+      try{
+        if(cmd==='h2'||cmd==='h3') document.execCommand('formatBlock',false,cmd);
+        else if(cmd==='createLink'){
+          var sel=String(window.getSelection()||'');
+          if(!sel){ toast('Select some words first.'); return; }
+          var href=prompt('Link address','https://');
+          if(href) document.execCommand('createLink',false,href);
+        } else document.execCommand(cmd,false,null);
+      }catch(err){}
+    });
+
+    KINDS.forEach(function(k){ $('tab-'+k).addEventListener('click', function(){ load(k,false); }); });
+    $('tab-trash').addEventListener('click', function(){ load(kind,true); });
+
+    $('signout').addEventListener('click', function(){
+      fetch('/api/admin/session',{method:'POST'})
+        .then(function(){ location.replace('/bwcc-admin'); })
+        .catch(function(){ location.replace('/bwcc-admin'); });
+    });
+
+    // The server checks the session on every request; this only decides
+    // what to draw.
+    fetch('/api/admin/session',{cache:'no-store'})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(d){
+        if(!d||!d.signedIn){ location.replace('/bwcc-admin'); return; }
+        me=d; $('whoami').textContent=d.username;
+        load('interview',false);
+        ['talk','post'].forEach(function(k){
+          fetch('/api/admin/entries?kind='+k,{cache:'no-store'})
+            .then(function(r){ return r.ok?r.json():null; })
+            .then(function(d2){ if(d2&&!d2.error) $('n-'+k).textContent=(d2.entries||[]).length; })
+            .catch(function(){});
         });
       })
-      .catch(function () { location.replace('/bwcc-admin'); });
+      .catch(function(){ location.replace('/bwcc-admin'); });
   })();
   </script>
 </body>
