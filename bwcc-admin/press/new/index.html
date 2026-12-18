@@ -232,6 +232,19 @@
     </aside>
   </div>
 
+  <!-- Asked before anything is published. Publishing is the one action
+       here that strangers can see the result of, so it gets a gate. -->
+  <div class="lb" id="askBox" hidden>
+    <div class="lb-card" role="dialog" aria-modal="true" aria-labelledby="askHead" aria-describedby="askBody">
+      <h2 class="lb-head" id="askHead">Publish this article?</h2>
+      <p class="lb-body" id="askBody"></p>
+      <div class="lb-actions">
+        <button class="btn pri" type="button" id="askYes">Yes, publish</button>
+        <button class="btn" type="button" id="askNo">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Shown after a successful publish, so there is a clear moment that
        says the article is live and where to find it. -->
   <div class="lb" id="pubBox" hidden>
@@ -448,7 +461,9 @@
       if (ev.target === $('pubBox')) closePublished();
     });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !$('pubBox').hidden) closePublished();
+      if (ev.key !== 'Escape') return;
+      if (!$('pubBox').hidden) closePublished();
+      else if (!$('askBox').hidden) closeAsk();
     });
 
     $('pubCopy').addEventListener('click', function () {
@@ -463,9 +478,43 @@
       }
     });
 
-    $('saveBtn').addEventListener('click', function () { save(false); });
-    $('publishBtn').addEventListener('click', function () {
+    /* ── the gate before publishing ─────────────────────────── */
+    function closeAsk() {
+      $('askBox').hidden = true;
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    $('askNo').addEventListener('click', closeAsk);
+    $('askBox').addEventListener('click', function (ev) {
+      if (ev.target === $('askBox')) closeAsk();
+    });
+    $('askYes').addEventListener('click', function () {
+      $('askBox').hidden = true;
       save(true).then(function (saved) { if (saved) showPublished(saved); });
+    });
+
+    $('saveBtn').addEventListener('click', function () { save(false); });
+
+    $('publishBtn').addEventListener('click', function () {
+      if (!$('f-title').value.trim()) { toast('Give it a title first.'); $('f-title').focus(); return; }
+
+      var when = $('f-date').value;
+      // Comparing dates, not times: a date picked for today means today,
+      // whatever o'clock it is now.
+      var future = when && when > new Date().toISOString().slice(0, 10);
+
+      $('askHead').textContent = future ? 'Schedule this article?' : 'Publish this article?';
+      $('askBody').textContent = future
+        ? 'It will go live on ' +
+          new Date(when + 'T00:00:00').toLocaleDateString(undefined, {
+            day: 'numeric', month: 'long', year: 'numeric'
+          }) + '. Until then only you can see it.'
+        : 'It will be live on the site straight away, and anyone with the link can read it.';
+
+      lastFocus = document.activeElement;
+      $('askBox').hidden = false;
+      // Cancel takes focus, not Publish: a stray Enter should not publish.
+      $('askNo').focus();
     });
 
     // Preview always saves first, so what opens is what is stored rather

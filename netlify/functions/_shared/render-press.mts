@@ -139,6 +139,7 @@ export const NAV = `
       <li><a href="/book">Book</a></li>
       <li><a href="/stepping-stones">Stepping Stones</a></li>
       <li><a href="/press">Press</a></li>
+      <li><a href="/podcasts">Podcasts</a></li>
       <li><a href="/events">Events</a></li>
       <li><a href="/library">For Libraries</a></li>
       <li><a href="/purchase" class="nav-cta">Purchase</a></li>
@@ -162,7 +163,7 @@ export const FOOTER = `
       </div>
       <div class="footer-col">
         <h4>Connect</h4>
-        <a href="/press">Press</a><a href="/library">Library</a><a href="/events">Events</a><a href="/contact">Contact</a>
+        <a href="/press">Press</a><a href="/podcasts">Podcasts</a><a href="/library">Library</a><a href="/events">Events</a><a href="/contact">Contact</a>
       </div>
       <div class="footer-col">
         <h4>Legal</h4>

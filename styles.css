@@ -878,8 +878,11 @@
       transform: translateY(0);
     }
 
-    /* ——— NARROW DESKTOP (fits all nav items on one line) ——— */
-    @media (max-width: 1280px) and (min-width: 901px) {
+    /* ——— NARROW DESKTOP (fits all nav items on one line) ———
+       Raised from 1280px when Podcasts made this an eight-item menu:
+       at 1366 (a very common laptop width) the roomy spacing no longer
+       leaves enough margin, so the tighter set starts earlier. */
+    @media (max-width: 1366px) and (min-width: 901px) {
       /* Base rule is already right-aligned; just tighten the spacing. */
       .nav-links {
         gap: 1.4rem;
