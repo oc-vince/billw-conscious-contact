@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <title>Dashboard — Bill W. Conscious Contact</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold:#c9a84c; --gold-light:#e8d48b; --gold-dark:#a07c2a;
+      --cream:#f5f0e6; --black:#0a0a0a; --panel:#141414; --panel-2:#0e0e0e;
+      --line:rgba(201,168,76,.18); --muted:rgba(245,240,230,.55);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; background:var(--black); color:var(--cream);
+      font-family:Inter,system-ui,sans-serif; font-size:15px; line-height:1.5;
+    }
+    a { color:var(--gold); }
+
+    header {
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+      padding:1.1rem 1.5rem; border-bottom:1px solid var(--line); background:var(--panel);
+      flex-wrap:wrap;
+    }
+    .brand { font-family:Cinzel,Georgia,serif; font-size:.8rem; letter-spacing:.2em;
+             text-transform:uppercase; color:var(--gold); }
+    .brand small { display:block; font-family:Inter,sans-serif; font-size:.62rem;
+                   letter-spacing:.14em; color:var(--muted); margin-top:.25rem; }
+    .who { display:flex; align-items:center; gap:.9rem; font-size:.78rem; color:var(--muted); }
+    .btn {
+      font:inherit; font-size:.62rem; letter-spacing:.16em; text-transform:uppercase;
+      padding:.6rem 1.1rem; background:transparent; border:1px solid rgba(201,168,76,.35);
+      color:var(--gold); cursor:pointer;
+    }
+    .btn:hover { border-color:var(--gold); color:var(--cream); }
+
+    .wrap { max-width:1100px; margin:0 auto; padding:1.75rem 1.5rem 4rem; }
+
+    .tabs { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:1.75rem; }
+    .tab {
+      font:inherit; font-size:.64rem; letter-spacing:.18em; text-transform:uppercase;
+      padding:.8rem 1.4rem; background:transparent; border:1px solid rgba(201,168,76,.3);
+      color:rgba(245,240,230,.72); cursor:pointer;
+    }
+    .tab:hover { border-color:var(--gold); color:var(--cream); }
+    .tab[aria-selected="true"] {
+      background:linear-gradient(135deg,var(--gold-dark),var(--gold) 50%,var(--gold-light));
+      border-color:var(--gold); color:#0a0a0a;
+    }
+    .tab .n { opacity:.6; margin-left:.45rem; }
+
+    .panel { border:1px solid var(--line); background:var(--panel-2); }
+    .panel-head {
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+      padding:1rem 1.25rem; border-bottom:1px solid var(--line);
+    }
+    .panel-head h2 { margin:0; font-size:.66rem; letter-spacing:.2em;
+                     text-transform:uppercase; color:var(--muted); font-weight:500; }
+
+    .row {
+      display:grid; grid-template-columns:1fr auto; gap:1rem; align-items:start;
+      width:100%; text-align:left; padding:1.05rem 1.25rem;
+      background:transparent; border:none; border-bottom:1px solid rgba(201,168,76,.1);
+      color:inherit; font:inherit; cursor:default;
+    }
+    .row:last-child { border-bottom:none; }
+    .row-title { display:block; color:var(--cream); font-size:.95rem; line-height:1.4; }
+    .row-meta { display:block; margin-top:.3rem; font-size:.75rem; color:var(--muted); }
+    .row-links { margin-top:.5rem; display:flex; flex-wrap:wrap; gap:.35rem; }
+    .chip {
+      font-size:.6rem; letter-spacing:.08em; padding:.25rem .55rem;
+      border:1px solid rgba(201,168,76,.3); color:var(--gold);
+    }
+    .group-head {
+      padding:1.1rem 1.25rem .5rem; font-family:Cinzel,Georgia,serif;
+      font-size:.95rem; color:var(--gold); border-bottom:1px solid rgba(201,168,76,.1);
+    }
+
+    .pill { font-size:.58rem; letter-spacing:.12em; text-transform:uppercase;
+            padding:.3rem .6rem; white-space:nowrap; }
+    .pill.live { background:rgba(125,196,155,.12); color:#7dc49b; border:1px solid rgba(125,196,155,.3); }
+    .pill.draft { background:rgba(220,167,95,.1); color:#dca75f; border:1px solid rgba(220,167,95,.3); }
+    .pill.sched { background:rgba(201,168,76,.1); color:var(--gold); border:1px solid rgba(201,168,76,.3); }
+
+    .state { padding:3rem 1.25rem; text-align:center; color:var(--muted); font-size:.9rem; }
+    .note {
+      margin-top:1.5rem; padding:1rem 1.25rem; border:1px solid var(--line);
+      background:rgba(201,168,76,.05); font-size:.82rem; line-height:1.7; color:rgba(245,240,230,.7);
+    }
+    [hidden] { display:none !important; }
+    @media (max-width:640px) {
+      header { padding:1rem; } .wrap { padding:1.25rem 1rem 3rem; }
+      .who span.email { display:none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">Conscious Contact<small>Content dashboard</small></div>
+    <div class="who">
+      <span class="email" id="whoami">…</span>
+      <button class="btn" type="button" id="signout">Sign out</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-interview" aria-selected="true">Interviews <span class="n" id="n-interview"></span></button>
+      <button class="tab" role="tab" id="tab-talk"      aria-selected="false">A.A. Talks <span class="n" id="n-talk"></span></button>
+      <button class="tab" role="tab" id="tab-post"      aria-selected="false">Blog posts <span class="n" id="n-post"></span></button>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="listTitle">Interviews</h2>
+        <button class="btn" type="button" id="newBtn" disabled title="Editing arrives in the next phase">+ New</button>
+      </div>
+      <div id="list"><div class="state">Loading…</div></div>
+    </section>
+
+    <p class="note" id="phaseNote">
+      This is the read-only view. Adding, editing and publishing arrive in the next phase —
+      for now the dashboard shows exactly what is in the database, newest first.
+    </p>
+
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var KINDS = ['interview', 'talk', 'post'];
+    var TITLES = { interview: 'Interviews', talk: 'A.A. Talks', post: 'Blog posts' };
+    var cache = {};
+    var kind = 'interview';
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    function esc(s) {
+      var d = document.createElement('div');
+      d.textContent = s == null ? '' : s;
+      return d.innerHTML;
+    }
+
+    function niceDate(iso) {
+      if (!iso) return 'No date';
+      var p = String(iso).slice(0, 10).split('-');
+      var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return Number(p[2]) + ' ' + m[Number(p[1]) - 1] + ' ' + p[0];
+    }
+
+    // "Scheduled" isn't stored — it's published with a date still ahead.
+    function pill(e) {
+      if (e.status !== 'published') return '<span class="pill draft">Draft</span>';
+      var when = e.publish_at || e.sort_date;
+      if (when && new Date(when).getTime() > Date.now()) {
+        return '<span class="pill sched">Scheduled</span>';
+      }
+      return '<span class="pill live">Live</span>';
+    }
+
+    function rowHtml(e) {
+      var meta = [];
+      if (e.show_name) meta.push(esc(e.show_name));
+      if (e.duration) meta.push(esc(e.duration));
+      meta.push(niceDate(e.publish_at || e.sort_date));
+      if (e.slug) meta.push('/blog/' + esc(e.slug));
+
+      var links = (e.links || []).map(function (l) {
+        return '<span class="chip">' + esc(l.label || 'Link') + '</span>';
+      }).join('');
+
+      return '<div class="row">' +
+        '<span><span class="row-title">' + esc(e.title || 'Untitled') + '</span>' +
+        '<span class="row-meta">' + meta.join(' &middot; ') + '</span>' +
+        (links ? '<span class="row-links">' + links + '</span>' : '') +
+        '</span>' + pill(e) + '</div>';
+    }
+
+    function render(entries) {
+      var box = $('list');
+      if (!entries.length) {
+        box.innerHTML = '<div class="state">Nothing here yet.</div>';
+        return;
+      }
+      if (kind !== 'talk') {
+        box.innerHTML = entries.map(rowHtml).join('');
+        return;
+      }
+      // Talks are grouped by section, in the order the page shows them.
+      var order = [], groups = {};
+      entries.forEach(function (e) {
+        var g = e.group_name || 'Other';
+        if (!groups[g]) { groups[g] = []; order.push(g); }
+        groups[g].push(e);
+      });
+      box.innerHTML = order.map(function (g) {
+        return '<div class="group-head">' + esc(g) + '</div>' +
+               groups[g].map(rowHtml).join('');
+      }).join('');
+    }
+
+    function load(k) {
+      kind = k;
+      KINDS.forEach(function (x) {
+        $('tab-' + x).setAttribute('aria-selected', String(x === k));
+      });
+      $('listTitle').textContent = TITLES[k];
+
+      if (cache[k]) { render(cache[k]); return; }
+      $('list').innerHTML = '<div class="state">Loading…</div>';
+
+      fetch('/api/admin/entries?kind=' + encodeURIComponent(k), { cache: 'no-store' })
+        .then(function (r) {
+          if (r.status === 401) { location.replace('/bwcc-admin'); return null; }
+          return r.json();
+        })
+        .then(function (d) {
+          if (!d) return;
+          if (d.error) { $('list').innerHTML = '<div class="state">' + esc(d.error) + '</div>'; return; }
+          cache[k] = d.entries || [];
+          $('n-' + k).textContent = cache[k].length;
+          render(cache[k]);
+        })
+        .catch(function () {
+          $('list').innerHTML = '<div class="state">Could not reach the server.</div>';
+        });
+    }
+
+    KINDS.forEach(function (k) {
+      $('tab-' + k).addEventListener('click', function () { load(k); });
+    });
+
+    $('signout').addEventListener('click', function () {
+      fetch('/api/admin/session', { method: 'POST' })
+        .then(function () { location.replace('/bwcc-admin'); })
+        .catch(function () { location.replace('/bwcc-admin'); });
+    });
+
+    // Confirm the session before drawing anything. The server checks
+    // again on every request; this only decides what to show.
+    fetch('/api/admin/session', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.signedIn) { location.replace('/bwcc-admin'); return; }
+        $('whoami').textContent = d.username;
+        load('interview');
+        // counts for the other tabs, so the tally is right before you click
+        ['talk', 'post'].forEach(function (k) {
+          fetch('/api/admin/entries?kind=' + k, { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d2) {
+              if (!d2 || d2.error) return;
+              cache[k] = d2.entries || [];
+              $('n-' + k).textContent = cache[k].length;
+            })
+            .catch(function () {});
+        });
+      })
+      .catch(function () { location.replace('/bwcc-admin'); });
+  })();
+  </script>
+</body>
+</html>

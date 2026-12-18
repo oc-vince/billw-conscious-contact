@@ -20,6 +20,7 @@
 
 # Admin dashboard. Sign-in page; the app itself comes in Phase 3.
 /bwcc-admin                                     /bwcc-admin/index.html                  200
+/bwcc-admin/dashboard                           /bwcc-admin/dashboard.html              200
 
 # Press kit clean URL
 /billw-presskit-firstrunfeatures                /billw-presskit-firstrunfeatures.html   200
