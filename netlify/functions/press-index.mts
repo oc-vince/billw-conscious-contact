@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { selectWhere } from "./_shared/supabase.mts";
 import { renderPressIndex, type PressListRow } from "./_shared/render-press.mts";
+import { TAG_PRESS, TAG_PRESS_INDEX } from "./_shared/purge.mts";
 
 /**
  * GET /press — the press index, built from the database.
@@ -59,7 +60,8 @@ export default async (req: Request, _ctx: Context) => {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "public, max-age=0, must-revalidate",
-        "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Netlify-Cache-Tag": `${TAG_PRESS},${TAG_PRESS_INDEX}`,
+        "Netlify-CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
       },
     });
   } catch (err: any) {

@@ -2,6 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { requireAdmin, audit, clientIp, NO_STORE } from "./_shared/admin-auth.mts";
 import { selectWhere, update, insert } from "./_shared/supabase.mts";
 import { sanitiseText, sanitiseLinkUrl } from "./_shared/sanitise.mts";
+import { purgeTags, TAG_PRESS } from "./_shared/purge.mts";
 
 /**
  * GET  /api/admin/settings?key=media_contact   read
@@ -69,6 +70,9 @@ export default async (req: Request, _ctx: Context) => {
         actor: admin.email, action: "update", entityType: "setting",
         entityId: key, before, after, ip: clientIp(req),
       });
+      // The media-contact block sits at the foot of every press article,
+      // so one edit invalidates all of them — hence the broad tag.
+      await purgeTags([TAG_PRESS]);
       return json(200, { value: (after as any).value });
     }
 

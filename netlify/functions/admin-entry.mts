@@ -2,6 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { requireAdmin, audit, clientIp, NO_STORE } from "./_shared/admin-auth.mts";
 import { insert, update, selectWhere, remove } from "./_shared/supabase.mts";
 import { sanitiseHtml, sanitiseText, sanitiseLinkUrl, sanitiseArticleHtml, slugify } from "./_shared/sanitise.mts";
+import { purgeTags, pressArticleTag, TAG_PRESS_INDEX, TAG_PODCASTS } from "./_shared/purge.mts";
 
 /**
  * POST /api/admin/entry        create
@@ -16,6 +17,22 @@ const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: NO_STORE });
 
 const EPISODE_KINDS = new Set(["interview", "talk"]);
+
+/**
+ * Which cached pages a change affects.
+ *
+ * Both slugs are purged on a rename: the article has moved, so the old
+ * URL's cached copy has to go too or it keeps serving the article from
+ * its former address.
+ */
+function tagsFor(kind: Kind, before?: any, after?: any): string[] {
+  if (kind !== "press") return [TAG_PODCASTS];
+  return [
+    TAG_PRESS_INDEX,
+    before?.slug ? pressArticleTag(before.slug) : "",
+    after?.slug ? pressArticleTag(after.slug) : "",
+  ].filter(Boolean);
+}
 const STATUSES = new Set(["draft", "published"]);
 const MAX_LINKS = 8;
 
@@ -129,6 +146,7 @@ export default async (req: Request, _ctx: Context) => {
         actor: admin.email, action: "create", entityType: kind,
         entityId: created.id, after: created, ip,
       });
+      await purgeTags(tagsFor(kind, null, created));
       return json(200, { entry: created });
     }
 
@@ -171,6 +189,7 @@ export default async (req: Request, _ctx: Context) => {
         actor: admin.email, action, entityType: kind,
         entityId: id, before, after, ip,
       });
+      await purgeTags(tagsFor(kind, before, after));
       return json(200, { entry: after });
     }
 
@@ -201,6 +220,7 @@ export default async (req: Request, _ctx: Context) => {
         actor: admin.email, action: "delete_permanent", entityType: kind,
         entityId: id, before, ip,
       });
+      await purgeTags(tagsFor(kind, before, null));
       return json(200, { deleted: true });
     }
 

@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { selectWhere } from "./_shared/supabase.mts";
+import { TAG_PRESS, pressArticleTag } from "./_shared/purge.mts";
 import {
   renderPressArticle, renderPressNotFound,
   type PressRow, type MediaContact,
@@ -113,10 +114,11 @@ export default async (req: Request, ctx: Context) => {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      // The browser revalidates; the CDN holds it briefly so a save is
-      // visible within the minute without an explicit purge.
       "Cache-Control": "public, max-age=0, must-revalidate",
-      "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      // Saving purges these tags, so an edit is live at once. The hour
+      // is the backstop for the day purging silently stops working.
+      "Netlify-Cache-Tag": `${TAG_PRESS},${pressArticleTag(row.slug)}`,
+      "Netlify-CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
     },
   });
 };

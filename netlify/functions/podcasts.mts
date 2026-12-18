@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { selectWhere } from "./_shared/supabase.mts";
 import { renderPodcasts, type EpisodeRow } from "./_shared/render-podcasts.mts";
+import { TAG_PODCASTS } from "./_shared/purge.mts";
 
 /**
  * GET /podcasts — the podcasts page, built from the database.
@@ -48,7 +49,8 @@ export default async (req: Request, _ctx: Context) => {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "public, max-age=0, must-revalidate",
-        "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Netlify-Cache-Tag": TAG_PODCASTS,
+        "Netlify-CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
       },
     });
   } catch (err: any) {
