@@ -111,6 +111,43 @@ export async function select<T = any>(
   return Array.isArray(body) ? body : [];
 }
 
+/**
+ * Select with a raw PostgREST filter string, for anything `select()`
+ * can't express — ranges, is-null, ordering, limits.
+ *
+ *   selectWhere("cms_login_attempts", "created_at=gte.2026-01-01&ip=eq.1.2.3.4")
+ *
+ * The caller builds the query string, so every value must already be
+ * encodeURIComponent'd. Nothing here interpolates user input unescaped.
+ */
+export async function selectWhere<T = any>(
+  table: string,
+  filter: string,
+  columns = "*"
+): Promise<T[]> {
+  const res = await fetch(
+    `${base()}/rest/v1/${table}?${filter}&select=${encodeURIComponent(columns)}`,
+    { headers: headers() }
+  );
+  const body = await handle(res, `select ${table}`);
+  return Array.isArray(body) ? body : [];
+}
+
+/** Delete rows matching an eq filter. */
+export async function remove(
+  table: string,
+  match: Record<string, string>
+): Promise<void> {
+  const qs = Object.entries(match)
+    .map(([k, v]) => `${encodeURIComponent(k)}=eq.${encodeURIComponent(v)}`)
+    .join("&");
+  const res = await fetch(`${base()}/rest/v1/${table}?${qs}`, {
+    method: "DELETE",
+    headers: headers(),
+  });
+  await handle(res, `delete ${table}`);
+}
+
 /** Append to the order audit trail. Never throws — logging must not break checkout. */
 export async function logEvent(
   orderId: string,

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Not a public page. Keep it out of search results entirely. -->
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <title>Sign in — Bill W. Conscious Contact</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold: #c9a84c; --gold-light: #e8d48b; --gold-dark: #a07c2a;
+      --cream: #f5f0e6; --black: #0a0a0a; --black-light: #141414;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      background: var(--black-light);
+      color: var(--cream);
+      font-family: Inter, system-ui, sans-serif;
+    }
+    .card {
+      width: 100%; max-width: 420px;
+      background: linear-gradient(to bottom, rgba(18,18,18,.9), #000);
+      border: 1px solid rgba(201,168,76,.22);
+      padding: 44px 36px;
+    }
+    .brand {
+      text-align: center; font-family: Cinzel, Georgia, serif;
+      font-size: .78rem; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 2.2rem;
+    }
+    h1 {
+      font-family: Cinzel, Georgia, serif; font-weight: 400;
+      font-size: 1.5rem; margin: 0 0 .6rem; text-align: center;
+    }
+    .sub {
+      text-align: center; font-size: .88rem; font-weight: 300; line-height: 1.7;
+      color: rgba(245,240,230,.62); margin: 0 0 2rem;
+    }
+    label {
+      display: block; font-size: .64rem; letter-spacing: .16em;
+      text-transform: uppercase; color: rgba(245,240,230,.6); margin-bottom: .5rem;
+    }
+    input[type=email] {
+      width: 100%; padding: .85rem 1rem;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(201,168,76,.25);
+      color: var(--cream); font: inherit; font-size: .95rem;
+      -webkit-user-select: text; user-select: text;
+    }
+    input[type=email]:focus { outline: none; border-color: var(--gold); background: rgba(255,255,255,.07); }
+    .turnstile { margin: 1.4rem 0; display: flex; justify-content: center; min-height: 65px; }
+    button {
+      width: 100%; font: inherit; font-size: .68rem; letter-spacing: .2em;
+      text-transform: uppercase; padding: 1rem; border: none; cursor: pointer;
+      color: #0a0a0a;
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold) 50%, var(--gold-light));
+      transition: opacity .25s ease;
+    }
+    button:hover:not(:disabled) { opacity: .9; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .msg {
+      margin-top: 1.4rem; padding: .95rem 1.1rem; font-size: .85rem; line-height: 1.65;
+      border: 1px solid rgba(201,168,76,.3); background: rgba(201,168,76,.06);
+      color: rgba(245,240,230,.85);
+    }
+    .msg.bad { border-color: rgba(224,112,112,.4); background: rgba(224,112,112,.07); }
+    [hidden] { display: none !important; }
+    .foot { margin-top: 2rem; text-align: center; font-size: .72rem; color: rgba(245,240,230,.35); }
+    .foot a { color: rgba(245,240,230,.5); }
+  </style>
+</head>
+<body>
+
+  <main class="card">
+    <div class="brand">Bill W. Conscious Contact</div>
+
+    <div id="formWrap">
+      <h1>Content dashboard</h1>
+      <p class="sub">Enter your address and we&rsquo;ll email you a link to sign in. No password required.</p>
+
+      <form id="loginForm" novalidate>
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email"
+               required autofocus placeholder="you@example.com">
+
+        <!-- Turnstile renders here; the form cannot submit until it solves. -->
+        <div class="turnstile">
+          <div class="cf-turnstile"
+               data-sitekey="0x4AAAAAAGzWxN33CLUry9GB"
+               data-theme="dark"
+               data-callback="onTurnstile"
+               data-expired-callback="onTurnstileExpired"
+               data-error-callback="onTurnstileExpired"></div>
+        </div>
+
+        <button id="submitBtn" type="submit" disabled>Email me a link</button>
+      </form>
+    </div>
+
+    <div id="sent" hidden>
+      <h1>Check your email</h1>
+      <p class="sub" id="sentMsg"></p>
+      <button type="button" id="againBtn">Use a different address</button>
+    </div>
+
+    <div class="msg" id="msg" hidden></div>
+
+    <p class="foot"><a href="/">Back to the website</a></p>
+  </main>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var form = document.getElementById('loginForm');
+    var btn = document.getElementById('submitBtn');
+    var msg = document.getElementById('msg');
+    var token = '';
+
+    // Turnstile calls these by name, so they have to be global.
+    window.onTurnstile = function (t) { token = t; btn.disabled = false; };
+    window.onTurnstileExpired = function () { token = ''; btn.disabled = true; };
+
+    function show(text, bad) {
+      msg.textContent = text;
+      msg.className = bad ? 'msg bad' : 'msg';
+      msg.hidden = false;
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var email = document.getElementById('email').value.trim();
+      if (!email) { show('Enter your email address.', true); return; }
+      if (!token) { show('Please complete the verification first.', true); return; }
+
+      msg.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+
+      fetch('/api/admin/login-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, turnstileToken: token })
+      })
+        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+        .then(function (r) {
+          if (!r.ok) {
+            show(r.body.error || 'Something went wrong. Please try again.', true);
+            btn.textContent = 'Email me a link';
+            if (window.turnstile) window.turnstile.reset();
+            token = '';
+            return;
+          }
+          // Deliberately the same message whatever happened server-side.
+          document.getElementById('formWrap').hidden = true;
+          document.getElementById('sentMsg').textContent = r.body.message;
+          document.getElementById('sent').hidden = false;
+        })
+        .catch(function () {
+          show('Could not reach the server. Check your connection and try again.', true);
+          btn.disabled = false;
+          btn.textContent = 'Email me a link';
+        });
+    });
+
+    document.getElementById('againBtn').addEventListener('click', function () {
+      location.reload();
+    });
+
+    // Already signed in? Go straight through.
+    fetch('/api/admin/session', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.signedIn) location.replace('/bwcc-admin/dashboard'); })
+      .catch(function () {});
+  })();
+  </script>
+</body>
+</html>
