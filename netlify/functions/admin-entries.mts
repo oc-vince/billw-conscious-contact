@@ -3,9 +3,7 @@ import { requireAdmin, NO_STORE } from "./_shared/admin-auth.mts";
 import { selectWhere } from "./_shared/supabase.mts";
 
 /**
- * GET /api/admin/entries?kind=interview|talk|post
- *
- * Read-only for now; writes arrive in Phase 4.
+ * GET /api/admin/entries?kind=interview|talk|press[&trash=1]
  *
  * The session is checked here, server-side, on every request. The
  * dashboard also checks on load, but that is only to decide what to
@@ -37,7 +35,7 @@ export default async (req: Request, _ctx: Context) => {
       const rows = await selectWhere(
         "cms_press",
         `${trashFilter}&order=${wantTrash ? "deleted_at.desc" : "publish_at.desc.nullslast,created_at.desc"}`,
-        "id,slug,title,excerpt,hero_path,link_url,status,publish_at,updated_at,updated_by,deleted_at,deleted_by"
+        "id,slug,title,excerpt,hero_path,link_url,status,publish_at,updated_at,updated_by,deleted_at,deleted_by,blocks,is_legacy,include_media_contact"
       );
       return json(200, { kind, trash: wantTrash, entries: rows });
     }

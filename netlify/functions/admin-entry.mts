@@ -1,7 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { requireAdmin, audit, clientIp, NO_STORE } from "./_shared/admin-auth.mts";
 import { insert, update, selectWhere, remove } from "./_shared/supabase.mts";
-import { sanitiseHtml, sanitiseText, sanitiseLinkUrl, slugify } from "./_shared/sanitise.mts";
+import { sanitiseHtml, sanitiseText, sanitiseLinkUrl, sanitiseBlocks, slugify } from "./_shared/sanitise.mts";
 
 /**
  * POST /api/admin/entry        create
@@ -65,6 +65,8 @@ async function buildRow(kind: Kind, body: any, actor: string, existingId?: strin
       slug: await uniqueSlug(slugify(desired), existingId),
       excerpt: sanitiseText(body?.excerpt ?? "", 500) || null,
       body_html: sanitiseHtml(body?.body_html ?? ""),
+      blocks: sanitiseBlocks(body?.blocks),
+      include_media_contact: body?.include_media_contact !== false,
       hero_path: sanitiseText(body?.hero_path ?? "", 300) || null,
       link_url: sanitiseLinkUrl(body?.link_url ?? "") || sanitiseText(body?.link_url ?? "", 300).replace(/[^\/\-a-zA-Z0-9_.]/g, "") || null,
       status: STATUSES.has(body?.status) ? body.status : "draft",
@@ -142,6 +144,15 @@ export default async (req: Request, _ctx: Context) => {
         patch = { deleted_at: null, deleted_by: null };
         action = "restore";
       } else {
+        // The four original press articles are hand-built HTML pages with
+        // one-off layouts. They are listed in the dashboard for reference
+        // only — saving over them from the block editor would replace a
+        // bespoke page with an empty one.
+        if (kind === "press" && (before as any).is_legacy) {
+          return json(409, {
+            error: "This is one of the original press pages and is edited in the site files, not here.",
+          });
+        }
         patch = await buildRow(kind, body, admin.email, id);
         action = patch.status === "published" && before.status !== "published"
           ? "publish"

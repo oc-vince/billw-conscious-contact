@@ -148,6 +148,45 @@ export async function remove(
   await handle(res, `delete ${table}`);
 }
 
+/**
+ * Upload bytes to a Storage bucket and return the public URL.
+ *
+ * The bucket is public to READ (press images are shown on public pages),
+ * but no policy grants insert to anon or authenticated — writes only
+ * work with the service-role key, which lives here and never in the
+ * browser. So the only way a file lands in the bucket is through an
+ * admin-authenticated function call.
+ */
+export async function uploadToBucket(
+  bucket: string,
+  path: string,
+  bytes: ArrayBuffer | Uint8Array,
+  contentType: string
+): Promise<string> {
+  // Storage (unlike PostgREST) does not parse the key as a JWT, so both
+  // key generations go on Authorization as a bearer token.
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const res = await fetch(
+    `${base()}/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        "Content-Type": contentType,
+        "x-upsert": "false",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+      body: bytes as any,
+    }
+  );
+  await handle(res, `upload ${bucket}/${path}`);
+  return `${base()}/storage/v1/object/public/${bucket}/${path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+}
+
 /** Append to the order audit trail. Never throws — logging must not break checkout. */
 export async function logEvent(
   orderId: string,

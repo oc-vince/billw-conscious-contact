@@ -122,6 +122,42 @@
     .confirm { padding:.9rem 1.15rem; border-top:1px solid rgba(224,138,132,.3);
                background:rgba(224,138,132,.06); display:flex; gap:.6rem;
                align-items:center; flex-wrap:wrap; font-size:.82rem; }
+    /* ── block editor ───────────────────────────────────────── */
+    .blocks { display:grid; gap:.6rem; }
+    .blk { border:1px solid rgba(201,168,76,.22); background:rgba(255,255,255,.03); }
+    .blk.drag { opacity:.45; }
+    .blk.over { border-color:var(--gold); box-shadow:0 -2px 0 var(--gold); }
+    .blk-head { display:flex; align-items:center; gap:.5rem; padding:.45rem .6rem;
+                border-bottom:1px solid rgba(201,168,76,.15); background:rgba(255,255,255,.03); }
+    .blk-kind { font-size:.58rem; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); }
+    .blk-grip { cursor:grab; color:var(--muted); padding:0 .2rem; font-size:1rem; line-height:1;
+                user-select:none; }
+    .blk-grip:active { cursor:grabbing; }
+    .blk-btn { min-width:28px; padding:.25rem .4rem; background:transparent; font-size:.8rem;
+               border:1px solid transparent; color:var(--muted); cursor:pointer; line-height:1; }
+    .blk-btn:hover { color:var(--cream); border-color:rgba(201,168,76,.3); }
+    .blk-btn.blk-x:hover { color:var(--danger); border-color:var(--danger); }
+    .blk-body { padding:.7rem; display:grid; gap:.5rem; }
+    .blk-body .in { font-size:.88rem; }
+    .blk-row { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+    @media (max-width:560px) { .blk-row { grid-template-columns:1fr; } }
+    .blk-rt { min-height:120px; max-height:320px; overflow-y:auto; padding:.75rem;
+              border:1px solid rgba(201,168,76,.22); background:rgba(255,255,255,.04); font-size:.9rem; }
+    .blk-rt:focus { outline:none; border-color:var(--gold); }
+    .blk-rt h2, .blk-rt h3 { font-family:Cinzel,Georgia,serif; color:var(--gold); margin:.4rem 0; }
+    .blk-rt a { color:var(--gold-light); }
+    .blk-thumb { max-width:100%; max-height:170px; display:block; border:1px solid rgba(201,168,76,.2); }
+    .blk-divider { height:1px; background:rgba(201,168,76,.35); margin:.4rem 0; }
+    .add-bar { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem; }
+    .add-bar .btn { padding:.5rem .8rem; }
+    .notice { padding:.8rem .9rem; border:1px solid rgba(201,168,76,.35);
+              background:rgba(201,168,76,.07); font-size:.82rem; color:var(--cream); }
+    .chk { display:flex; align-items:flex-start; gap:.6rem; font-size:.85rem; }
+    .chk input { margin-top:.2rem; width:16px; height:16px; accent-color:var(--gold); }
+    .chk label { text-transform:none; letter-spacing:0; font-size:.85rem; color:var(--cream); margin:0; }
+    .mc-grid { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.6rem; }
+    @media (max-width:560px) { .mc-grid { grid-template-columns:1fr; } }
+
     [hidden] { display:none !important; }
   </style>
 </head>
@@ -206,6 +242,7 @@
           <div class="fld" id="fld-hero" hidden>
             <label for="f-hero">Image path</label>
             <input class="in" id="f-hero" type="text" placeholder="/images/press/example.jpg">
+            <button class="btn" type="button" id="heroUpload" style="margin-top:.5rem">Upload an image</button>
             <span class="hint">Shown beside the entry on the Press page.</span>
           </div>
 
@@ -222,20 +259,62 @@
             <span class="hint">The first is gold, the rest outlined. YouTube, Spotify, Apple, XA-Speakers, Part 1…</span>
           </div>
 
-          <div class="fld" id="fld-body" hidden>
-            <label for="f-body">Body</label>
+          <div class="notice" id="legacyNote" hidden>
+            This is one of the original press pages. Its layout is hand-built in the
+            site files, so it is shown here for reference only and cannot be edited
+            from the dashboard.
+          </div>
+
+          <div class="fld" id="fld-blocks" hidden>
+            <label>Article</label>
             <div class="rt-bar" id="rtBar">
               <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
               <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
-              <button type="button" data-cmd="h2" title="Heading">H2</button>
-              <button type="button" data-cmd="h3" title="Sub-heading">H3</button>
               <button type="button" data-cmd="insertUnorderedList" title="Bullets">&bull;</button>
               <button type="button" data-cmd="createLink" title="Link">&#128279;</button>
               <button type="button" data-cmd="removeFormat" title="Clear formatting">✦</button>
+              <span class="spacer"></span>
+              <span style="font-size:.68rem;color:var(--muted);align-self:center">Applies to the text block you are typing in</span>
             </div>
-            <div class="rt-body" id="f-body" contenteditable="true" role="textbox" aria-multiline="true"></div>
-            <span class="hint">Pasted formatting is cleaned when you save.</span>
+            <div class="blocks" id="blocks"></div>
+            <div class="add-bar">
+              <button class="btn" type="button" data-add="richtext">+ Text</button>
+              <button class="btn" type="button" data-add="heading">+ Heading</button>
+              <button class="btn" type="button" data-add="image">+ Image</button>
+              <button class="btn" type="button" data-add="cta">+ Button</button>
+              <button class="btn" type="button" data-add="quote">+ Pull quote</button>
+              <button class="btn" type="button" data-add="video">+ Video</button>
+              <button class="btn" type="button" data-add="divider">+ Divider</button>
+            </div>
+            <span class="hint">Drag a block by its handle to move it. A button can sit anywhere in the article.</span>
           </div>
+
+          <div class="fld" id="fld-media" hidden>
+            <label>Media contact</label>
+            <div class="chk">
+              <input type="checkbox" id="f-media" checked>
+              <label for="f-media">Show the &ldquo;For review copies, interview requests, or additional information&rdquo; section at the end of this article.</label>
+            </div>
+            <button class="btn" type="button" id="mcEdit" style="margin-top:.6rem">Edit the contact details</button>
+            <div id="mcBox" hidden>
+              <div class="mc-grid">
+                <input class="in" id="mc-name" type="text" placeholder="Name" aria-label="Contact name">
+                <input class="in" id="mc-role" type="text" placeholder="Role" aria-label="Contact role">
+                <input class="in" id="mc-email" type="text" placeholder="Email" aria-label="Contact email">
+                <input class="in" id="mc-phone" type="text" placeholder="Phone" aria-label="Contact phone">
+                <input class="in" id="mc-website" type="text" placeholder="Website shown" aria-label="Website shown">
+                <input class="in" id="mc-url" type="url" placeholder="https://… the website links to" aria-label="Website address">
+              </div>
+              <input class="in" id="mc-intro" type="text" placeholder="Intro line" aria-label="Intro line" style="margin-top:.5rem">
+              <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap">
+                <button class="btn pri" type="button" id="mcSave">Save contact details</button>
+                <button class="btn" type="button" id="mcCancel">Cancel</button>
+              </div>
+              <span class="hint">These details are shared by every press article that has the section switched on.</span>
+            </div>
+          </div>
+
+          <input type="file" id="imgPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 
           <div class="two">
             <div class="fld">
@@ -347,9 +426,15 @@
     // ── form ────────────────────────────────────────────────
     function isPress(){ return kind==='press'; }
 
+    function isLegacy(){ return !!(cur && cur.is_legacy); }
+
     function showFields(){
       var post=isPress();
-      $('fld-slug').hidden=!post; $('fld-excerpt').hidden=!post; $('fld-body').hidden=!post;
+      var legacy=post && isLegacy();
+      $('fld-slug').hidden=!post; $('fld-excerpt').hidden=!post;
+      $('fld-blocks').hidden=!post || legacy;
+      $('fld-media').hidden=!post || legacy;
+      $('legacyNote').hidden=!legacy;
       $('fld-hero').hidden=!post; $('fld-link').hidden=!post;
       $('fld-show').hidden=post; $('fld-duration').hidden=post;
       $('fld-summary').hidden=post; $('fld-links').hidden=post;
@@ -358,7 +443,258 @@
       $('editFoot').hidden=trashMode;
       $('trashFoot').hidden=!trashMode;
       $('purgeBtn').hidden = !(me && me.role==='owner');
+      // The original press pages are reference-only — nothing about them
+      // is saved from here, so the save buttons would only mislead.
+      $('saveBtn').disabled=legacy; $('publishBtn').disabled=legacy;
     }
+
+    /* ── block editor ─────────────────────────────────────────
+     * Blocks live in the DOM, not in a parallel JS array. Reordering is
+     * then just moving an element, and no state can drift out of sync
+     * with what the editor is looking at. readBlocks() walks the DOM in
+     * document order, which is exactly the order on the page.
+     */
+    var BLOCK_NAMES = {
+      heading:'Heading', richtext:'Text', image:'Image',
+      cta:'Button', quote:'Pull quote', divider:'Divider', video:'Video'
+    };
+
+    function blockBody(type, d){
+      d = d || {};
+      if(type==='heading'){
+        return '<div class="blk-row">'+
+          '<input class="in b-text" type="text" value="'+esc(d.text)+'" placeholder="Heading text" aria-label="Heading text">'+
+          '<select class="in b-level" aria-label="Heading size">'+
+            '<option value="2"'+(Number(d.level)===3?'':' selected')+'>Large (H2)</option>'+
+            '<option value="3"'+(Number(d.level)===3?' selected':'')+'>Small (H3)</option>'+
+          '</select></div>';
+      }
+      if(type==='richtext'){
+        // innerHTML is the saved markup, which the server already cleaned
+        // through the same allowlist before it was stored.
+        var div=document.createElement('div');
+        div.className='blk-rt b-html'; div.setAttribute('contenteditable','true');
+        div.setAttribute('role','textbox'); div.setAttribute('aria-multiline','true');
+        div.innerHTML = d.html || '';
+        return div.outerHTML;
+      }
+      if(type==='image'){
+        return '<input type="hidden" class="b-src" value="'+esc(d.src)+'">'+
+          (d.src?'<img class="blk-thumb b-thumb" src="'+esc(d.src)+'" alt="">':'<img class="blk-thumb b-thumb" alt="" hidden>')+
+          '<div style="display:flex;gap:.5rem;flex-wrap:wrap">'+
+            '<button class="btn b-pick" type="button">Choose an image</button>'+
+            '<span class="hint b-status" style="margin:0;align-self:center"></span>'+
+          '</div>'+
+          '<input class="in b-alt" type="text" value="'+esc(d.alt)+'" placeholder="Describe the image (for screen readers)" aria-label="Image description">'+
+          '<input class="in b-caption" type="text" value="'+esc(d.caption)+'" placeholder="Caption — optional" aria-label="Caption">';
+      }
+      if(type==='cta'){
+        return '<div class="blk-row">'+
+            '<input class="in b-label" type="text" value="'+esc(d.label)+'" placeholder="Button label" aria-label="Button label">'+
+            '<select class="in b-style" aria-label="Button style">'+
+              '<option value="primary"'+(d.style==='secondary'?'':' selected')+'>Gold</option>'+
+              '<option value="secondary"'+(d.style==='secondary'?' selected':'')+'>Outlined</option>'+
+            '</select></div>'+
+          '<input class="in b-url" type="text" value="'+esc(d.url)+'" placeholder="https://… or /purchase" aria-label="Button address">';
+      }
+      if(type==='quote'){
+        return '<textarea class="in b-text" rows="2" placeholder="The quote" aria-label="Quote">'+esc(d.text)+'</textarea>'+
+          '<input class="in b-attr" type="text" value="'+esc(d.attribution)+'" placeholder="Who said it — optional" aria-label="Attribution">';
+      }
+      if(type==='video'){
+        var url = d.provider==='youtube' ? 'https://www.youtube.com/watch?v='+(d.videoId||'')
+                : d.provider==='vimeo'   ? 'https://vimeo.com/'+(d.videoId||'') : '';
+        return '<input class="in b-url" type="text" value="'+esc(url)+'" placeholder="Paste a YouTube or Vimeo address" aria-label="Video address">'+
+          '<input class="in b-title" type="text" value="'+esc(d.title)+'" placeholder="Video title — optional" aria-label="Video title">';
+      }
+      return '<div class="blk-divider"></div>';
+    }
+
+    function makeBlock(type, d){
+      var el=document.createElement('div');
+      el.className='blk'; el.setAttribute('data-type',type);
+      el.innerHTML =
+        '<div class="blk-head">'+
+          '<span class="blk-grip" title="Drag to move" aria-hidden="true">&#x2630;</span>'+
+          '<span class="blk-kind">'+esc(BLOCK_NAMES[type]||type)+'</span>'+
+          '<span class="spacer"></span>'+
+          '<button class="blk-btn" type="button" data-act="up" aria-label="Move up">&#8593;</button>'+
+          '<button class="blk-btn" type="button" data-act="down" aria-label="Move down">&#8595;</button>'+
+          '<button class="blk-btn blk-x" type="button" data-act="del" aria-label="Remove block">&times;</button>'+
+        '</div>'+
+        '<div class="blk-body">'+blockBody(type,d)+'</div>';
+      return el;
+    }
+
+    function renderBlocks(list){
+      var box=$('blocks'); box.innerHTML='';
+      (list||[]).forEach(function(b){
+        if(!b||!b.type) return;
+        box.appendChild(makeBlock(String(b.type), b));
+      });
+    }
+
+    function readBlocks(){
+      var out=[];
+      $('blocks').querySelectorAll('.blk').forEach(function(el){
+        var t=el.getAttribute('data-type');
+        var q=function(sel){ return el.querySelector(sel); };
+        if(t==='heading'){
+          out.push({type:'heading', text:q('.b-text').value, level:Number(q('.b-level').value)});
+        } else if(t==='richtext'){
+          out.push({type:'richtext', html:q('.b-html').innerHTML});
+        } else if(t==='image'){
+          out.push({type:'image', src:q('.b-src').value, alt:q('.b-alt').value, caption:q('.b-caption').value});
+        } else if(t==='cta'){
+          out.push({type:'cta', label:q('.b-label').value, url:q('.b-url').value, style:q('.b-style').value});
+        } else if(t==='quote'){
+          out.push({type:'quote', text:q('.b-text').value, attribution:q('.b-attr').value});
+        } else if(t==='video'){
+          out.push({type:'video', url:q('.b-url').value, title:q('.b-title').value});
+        } else if(t==='divider'){
+          out.push({type:'divider'});
+        }
+      });
+      return out;
+    }
+
+    // Add / remove / nudge
+    document.querySelector('.add-bar').addEventListener('click', function(ev){
+      var b=ev.target.closest('[data-add]'); if(!b) return;
+      var el=makeBlock(b.getAttribute('data-add'), {});
+      $('blocks').appendChild(el);
+      var first=el.querySelector('input,textarea,[contenteditable]');
+      if(first) first.focus();
+    });
+
+    $('blocks').addEventListener('click', function(ev){
+      var btn=ev.target.closest('.blk-btn');
+      if(btn){
+        var blk=btn.closest('.blk'); var act=btn.getAttribute('data-act');
+        if(act==='del') blk.remove();
+        else if(act==='up' && blk.previousElementSibling) blk.parentNode.insertBefore(blk, blk.previousElementSibling);
+        else if(act==='down' && blk.nextElementSibling) blk.parentNode.insertBefore(blk.nextElementSibling, blk);
+        return;
+      }
+      var pick=ev.target.closest('.b-pick');
+      if(pick){ pickImageFor(pick.closest('.blk')); }
+    });
+
+    // Drag to reorder. The card is only draggable while the grip is held,
+    // so text inside the fields can still be selected normally.
+    var dragging=null;
+    $('blocks').addEventListener('mousedown', function(ev){
+      var g=ev.target.closest('.blk-grip');
+      if(g) g.closest('.blk').setAttribute('draggable','true');
+    });
+    $('blocks').addEventListener('mouseup', function(){
+      $('blocks').querySelectorAll('.blk[draggable]').forEach(function(b){ b.removeAttribute('draggable'); });
+    });
+    $('blocks').addEventListener('dragstart', function(ev){
+      var blk=ev.target.closest('.blk'); if(!blk) return;
+      dragging=blk; blk.classList.add('drag');
+      try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain',''); }catch(e){}
+    });
+    $('blocks').addEventListener('dragover', function(ev){
+      if(!dragging) return;
+      ev.preventDefault();
+      var over=ev.target.closest('.blk');
+      if(!over||over===dragging) return;
+      var r=over.getBoundingClientRect();
+      var before = ev.clientY < r.top + r.height/2;
+      over.parentNode.insertBefore(dragging, before?over:over.nextSibling);
+    });
+    $('blocks').addEventListener('dragend', function(){
+      if(dragging){ dragging.classList.remove('drag'); dragging.removeAttribute('draggable'); }
+      dragging=null;
+    });
+
+    /* ── image upload ─────────────────────────────────────────
+     * One hidden file input is reused. `uploadTarget` says where the
+     * resulting URL goes: a block, or the hero field.
+     */
+    var uploadTarget=null;
+
+    function pickImageFor(blk){ uploadTarget={kind:'block', el:blk}; $('imgPicker').click(); }
+    $('heroUpload').addEventListener('click', function(){ uploadTarget={kind:'hero'}; $('imgPicker').click(); });
+
+    $('imgPicker').addEventListener('change', function(){
+      var file=this.files && this.files[0];
+      this.value=''; // so choosing the same file twice still fires
+      if(!file||!uploadTarget) return;
+
+      var target=uploadTarget; uploadTarget=null;
+      var status = target.kind==='block' ? target.el.querySelector('.b-status') : null;
+      if(status) status.textContent='Uploading…';
+      else toast('Uploading…');
+
+      var fd=new FormData(); fd.append('file', file);
+      fetch('/api/admin/upload',{method:'POST', body:fd})
+        .then(function(r){
+          if(r.status===401){ location.replace('/bwcc-admin'); return null; }
+          return r.json().then(function(b){ return {ok:r.ok, body:b}; });
+        })
+        .then(function(r){
+          if(!r) return;
+          if(!r.ok||!r.body.url){
+            if(status) status.textContent='';
+            toast(r.body.error||'Upload failed.');
+            return;
+          }
+          if(target.kind==='hero'){ $('f-hero').value=r.body.url; toast('Image uploaded'); return; }
+          target.el.querySelector('.b-src').value=r.body.url;
+          var img=target.el.querySelector('.b-thumb');
+          img.src=r.body.url; img.hidden=false;
+          if(status) status.textContent='Uploaded';
+        })
+        .catch(function(){
+          if(status) status.textContent='';
+          toast('Could not reach the server.');
+        });
+    });
+
+    /* ── media contact (shared across articles) ───────────────── */
+    var mediaContact=null;
+
+    function fillMediaContact(v){
+      mediaContact=v||{};
+      $('mc-intro').value=mediaContact.intro||'';
+      $('mc-name').value=mediaContact.name||'';
+      $('mc-role').value=mediaContact.role||'';
+      $('mc-email').value=mediaContact.email||'';
+      $('mc-phone').value=mediaContact.phone||'';
+      $('mc-website').value=mediaContact.website||'';
+      $('mc-url').value=mediaContact.url||'';
+    }
+
+    function loadMediaContact(){
+      fetch('/api/admin/settings?key=media_contact',{cache:'no-store'})
+        .then(function(r){ return r.ok?r.json():null; })
+        .then(function(d){ if(d) fillMediaContact(d.value); })
+        .catch(function(){});
+    }
+
+    $('mcEdit').addEventListener('click', function(){ $('mcBox').hidden=!$('mcBox').hidden; });
+    $('mcCancel').addEventListener('click', function(){ fillMediaContact(mediaContact); $('mcBox').hidden=true; });
+    $('mcSave').addEventListener('click', function(){
+      var value={
+        intro:$('mc-intro').value, name:$('mc-name').value, role:$('mc-role').value,
+        email:$('mc-email').value, phone:$('mc-phone').value,
+        website:$('mc-website').value, url:$('mc-url').value
+      };
+      $('mcSave').disabled=true;
+      fetch('/api/admin/settings?key=media_contact',{
+        method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({value:value})
+      }).then(function(r){
+        if(r.status===401){ location.replace('/bwcc-admin'); return null; }
+        return r.json().then(function(b){ return {ok:r.ok, body:b}; });
+      }).then(function(r){
+        $('mcSave').disabled=false;
+        if(!r) return;
+        if(!r.ok){ toast(r.body.error||'Could not save.'); return; }
+        fillMediaContact(r.body.value); $('mcBox').hidden=true; toast('Contact details saved');
+      }).catch(function(){ $('mcSave').disabled=false; toast('Could not reach the server.'); });
+    });
 
     function renderLinks(links){
       var box=$('links'); box.innerHTML='';
@@ -399,7 +735,9 @@
       $('f-excerpt').value=e.excerpt||'';
       $('f-hero').value=e.hero_path||'';
       $('f-link').value=e.link_url||'';
-      $('f-body').innerHTML=e.body_html||'';
+      renderBlocks(e.blocks||[]);
+      $('f-media').checked = e.include_media_contact !== false;
+      $('mcBox').hidden=true;
       $('f-status').value=e.status||'draft';
       var d=e.publish_at||e.sort_date;
       $('f-date').value=d?String(d).slice(0,10):'';
@@ -414,7 +752,8 @@
         body.excerpt=$('f-excerpt').value;
         body.hero_path=$('f-hero').value;
         body.link_url=$('f-link').value;
-        body.body_html=$('f-body').innerHTML;
+        body.blocks=readBlocks();
+        body.include_media_contact=$('f-media').checked;
         body.publish_at=$('f-date').value||null;
       } else {
         body.show_name=$('f-show').value;
@@ -464,7 +803,12 @@
 
     // ── actions ─────────────────────────────────────────────
     $('newBtn').addEventListener('click', function(){
-      loadForm({ id:null, status:'draft', links:[], group_name:(kind==='talk'?($('f-group').value||'A.A. history'):null) });
+      loadForm({
+        id:null, status:'draft', links:[],
+        blocks: isPress() ? [{type:'richtext', html:''}] : [],
+        include_media_contact:true,
+        group_name:(kind==='talk'?($('f-group').value||'A.A. history'):null)
+      });
       $('f-title').focus();
     });
 
@@ -552,13 +896,21 @@
     });
     $('f-slug').addEventListener('input', function(){ $('slugPreview').textContent=slugify($('f-slug').value); });
 
+    // The toolbar acts on whichever text block was last focused. Clicking a
+    // toolbar button moves focus off it, so the target is remembered on
+    // focusin rather than read at click time.
+    var lastRt=null;
+    $('blocks').addEventListener('focusin', function(ev){
+      var rt=ev.target.closest('.blk-rt'); if(rt) lastRt=rt;
+    });
+
     $('rtBar').addEventListener('click', function(ev){
       var b=ev.target.closest('button'); if(!b) return;
       var cmd=b.getAttribute('data-cmd');
-      $('f-body').focus();
+      if(!lastRt || !lastRt.isConnected){ toast('Click inside a text block first.'); return; }
+      lastRt.focus();
       try{
-        if(cmd==='h2'||cmd==='h3') document.execCommand('formatBlock',false,cmd);
-        else if(cmd==='createLink'){
+        if(cmd==='createLink'){
           var sel=String(window.getSelection()||'');
           if(!sel){ toast('Select some words first.'); return; }
           var href=prompt('Link address','https://');
@@ -584,6 +936,7 @@
         if(!d||!d.signedIn){ location.replace('/bwcc-admin'); return; }
         me=d; $('whoami').textContent=d.username;
         load('interview',false);
+        loadMediaContact();
         ['talk','press'].forEach(function(k){
           fetch('/api/admin/entries?kind='+k,{cache:'no-store'})
             .then(function(r){ return r.ok?r.json():null; })

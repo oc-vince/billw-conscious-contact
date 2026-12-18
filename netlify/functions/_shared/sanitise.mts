@@ -156,6 +156,156 @@ export function sanitiseLinkUrl(raw: string): string | null {
   return u.slice(0, 2000);
 }
 
+/* ───────────────────────── block editor ─────────────────────────
+ * The press editor stores an ORDERED ARRAY of typed blocks rather
+ * than one blob of HTML. The editor can then drag a CTA button
+ * anywhere in the article, and — more importantly — each block type
+ * has its own narrow shape, so the public renderer never has to
+ * trust free-form markup for anything except the rich-text block.
+ *
+ * Rule: a block that cannot be understood is DROPPED, not guessed at.
+ */
+
+export type Block =
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "richtext"; html: string }
+  | { type: "image"; src: string; alt: string; caption: string }
+  | { type: "cta"; label: string; url: string; style: "primary" | "secondary" }
+  | { type: "quote"; text: string; attribution: string }
+  | { type: "divider" }
+  | { type: "video"; provider: "youtube" | "vimeo"; videoId: string; title: string };
+
+const MAX_BLOCKS = 120;
+
+/**
+ * Pull a video id out of whatever the editor pasted — a watch URL, a
+ * share URL, an embed URL, or the bare id. We store the ID ONLY and
+ * build the iframe ourselves at render time, so a pasted <iframe>
+ * from an unknown host can never reach a page.
+ */
+function parseVideo(raw: string): { provider: "youtube" | "vimeo"; videoId: string } | null {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+
+  const yt =
+    s.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/i) ??
+    s.match(/^([A-Za-z0-9_-]{11})$/);
+  if (yt) return { provider: "youtube", videoId: yt[1] };
+
+  const vm =
+    s.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/i) ?? s.match(/^(\d{6,12})$/);
+  if (vm) return { provider: "vimeo", videoId: vm[1] };
+
+  return null;
+}
+
+/**
+ * An image src for a block. Images come from our own Supabase bucket
+ * or from /images on this site — nothing else, so a block can never
+ * beacon a third party from a reader's browser.
+ */
+function sanitiseImageSrc(raw: string): string | null {
+  const u = safeUrl(String(raw || ""));
+  if (!u) return null;
+  if (u.startsWith("/")) return u.slice(0, 500);
+  try {
+    const parsed = new URL(u);
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    const ok =
+      host.endsWith(".supabase.co") ||
+      host === "billwconsciouscontact.com" ||
+      host.endsWith(".billwconsciouscontact.com");
+    return ok ? u.slice(0, 500) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function sanitiseBlocks(raw: unknown): Block[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Block[] = [];
+
+  for (const item of raw.slice(0, MAX_BLOCKS)) {
+    const t = String((item as any)?.type ?? "").toLowerCase();
+
+    if (t === "heading") {
+      const text = sanitiseText((item as any)?.text ?? "", 200);
+      if (!text) continue;
+      const level = (item as any)?.level === 3 ? 3 : 2;
+      out.push({ type: "heading", level, text });
+      continue;
+    }
+
+    if (t === "richtext") {
+      const html = sanitiseHtml((item as any)?.html ?? "", 50_000);
+      // An empty paragraph is not content; drop it so the page has no gaps.
+      if (!html || !sanitiseText(html, 50_000)) continue;
+      out.push({ type: "richtext", html });
+      continue;
+    }
+
+    if (t === "image") {
+      const src = sanitiseImageSrc((item as any)?.src ?? "");
+      if (!src) continue;
+      out.push({
+        type: "image",
+        src,
+        alt: sanitiseText((item as any)?.alt ?? "", 300),
+        caption: sanitiseText((item as any)?.caption ?? "", 300),
+      });
+      continue;
+    }
+
+    if (t === "cta") {
+      const label = sanitiseText((item as any)?.label ?? "", 80);
+      // A CTA may point at a page on this site, so safeUrl (which allows
+      // relative paths) rather than sanitiseLinkUrl (which does not).
+      const url = safeUrl(String((item as any)?.url ?? ""));
+      if (!label || !url) continue;
+      out.push({
+        type: "cta",
+        label,
+        url: url.slice(0, 2000),
+        style: (item as any)?.style === "secondary" ? "secondary" : "primary",
+      });
+      continue;
+    }
+
+    if (t === "quote") {
+      const text = sanitiseText((item as any)?.text ?? "", 1000);
+      if (!text) continue;
+      out.push({
+        type: "quote",
+        text,
+        attribution: sanitiseText((item as any)?.attribution ?? "", 160),
+      });
+      continue;
+    }
+
+    if (t === "divider") {
+      out.push({ type: "divider" });
+      continue;
+    }
+
+    if (t === "video") {
+      const parsed = parseVideo((item as any)?.url ?? (item as any)?.videoId ?? "");
+      if (!parsed) continue;
+      out.push({
+        type: "video",
+        provider: parsed.provider,
+        videoId: parsed.videoId,
+        title: sanitiseText((item as any)?.title ?? "", 200),
+      });
+      continue;
+    }
+
+    // Unknown type — dropped on purpose.
+  }
+
+  return out;
+}
+
 /** URL-safe slug from a title. */
 export function slugify(input: string): string {
   return String(input || "")
