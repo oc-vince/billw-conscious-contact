@@ -140,7 +140,7 @@
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-interview" aria-selected="true">Interviews <span class="n" id="n-interview"></span></button>
       <button class="tab" role="tab" id="tab-talk"      aria-selected="false">A.A. Talks <span class="n" id="n-talk"></span></button>
-      <button class="tab" role="tab" id="tab-post"      aria-selected="false">Blog posts <span class="n" id="n-post"></span></button>
+      <button class="tab" role="tab" id="tab-press"     aria-selected="false">Press <span class="n" id="n-press"></span></button>
       <span class="spacer"></span>
       <button class="tab" type="button" id="tab-trash" aria-selected="false">Trash <span class="n" id="n-trash"></span></button>
     </div>
@@ -170,7 +170,7 @@
           <div class="fld" id="fld-slug" hidden>
             <label for="f-slug">Web address</label>
             <input class="in" id="f-slug" type="text" placeholder="made-from-the-title">
-            <span class="hint">billwconsciouscontact.com/blog/<span id="slugPreview"></span></span>
+            <span class="hint">billwconsciouscontact.com/press/<span id="slugPreview"></span></span>
           </div>
 
           <div class="fld" id="fld-show" hidden>
@@ -199,8 +199,20 @@
           </div>
 
           <div class="fld" id="fld-excerpt" hidden>
-            <label for="f-excerpt">Excerpt</label>
-            <textarea class="in" id="f-excerpt" rows="2" placeholder="Shown on the blog index and when shared."></textarea>
+            <label for="f-excerpt">Summary shown on the Press page</label>
+            <textarea class="in" id="f-excerpt" rows="2" placeholder="Shown on the Press index and when shared."></textarea>
+          </div>
+
+          <div class="fld" id="fld-hero" hidden>
+            <label for="f-hero">Image path</label>
+            <input class="in" id="f-hero" type="text" placeholder="/images/press/example.jpg">
+            <span class="hint">Shown beside the entry on the Press page.</span>
+          </div>
+
+          <div class="fld" id="fld-link" hidden>
+            <label for="f-link">Links to &mdash; optional</label>
+            <input class="in" id="f-link" type="text" placeholder="Leave empty to use this entry's own page">
+            <span class="hint">Set this to send readers somewhere else, like the press kit or an outside article.</span>
           </div>
 
           <div class="fld" id="fld-links" hidden>
@@ -269,8 +281,8 @@
   (function () {
     'use strict';
 
-    var KINDS = ['interview','talk','post'];
-    var TITLES = { interview:'Interviews', talk:'A.A. Talks', post:'Blog posts' };
+    var KINDS = ['interview','talk','press'];
+    var TITLES = { interview:'Interviews', talk:'A.A. Talks', press:'Press' };
     var kind = 'interview', trashMode = false, entries = [], cur = null, me = null;
 
     var $ = function (id) { return document.getElementById(id); };
@@ -308,7 +320,7 @@
       var meta=[];
       if(e.show_name) meta.push(esc(e.show_name));
       if(e.duration) meta.push(esc(e.duration));
-      if(e.slug) meta.push('/blog/'+esc(e.slug));
+      if(e.slug) meta.push('/press/'+esc(e.slug));
       meta.push(niceDate(e.deleted_at||e.publish_at||e.sort_date));
       return '<button class="row" type="button" data-id="'+e.id+'" aria-current="'+(cur&&cur.id===e.id)+'">'+
         '<span><span class="row-title">'+esc(e.title||'Untitled')+'</span>'+
@@ -333,11 +345,12 @@
     }
 
     // ── form ────────────────────────────────────────────────
-    function isPost(){ return kind==='post'; }
+    function isPress(){ return kind==='press'; }
 
     function showFields(){
-      var post=isPost();
+      var post=isPress();
       $('fld-slug').hidden=!post; $('fld-excerpt').hidden=!post; $('fld-body').hidden=!post;
+      $('fld-hero').hidden=!post; $('fld-link').hidden=!post;
       $('fld-show').hidden=post; $('fld-duration').hidden=post;
       $('fld-summary').hidden=post; $('fld-links').hidden=post;
       $('fld-group').hidden=!(kind==='talk');
@@ -384,6 +397,8 @@
       $('f-duration').value=e.duration||'';
       $('f-summary').value=e.summary||'';
       $('f-excerpt').value=e.excerpt||'';
+      $('f-hero').value=e.hero_path||'';
+      $('f-link').value=e.link_url||'';
       $('f-body').innerHTML=e.body_html||'';
       $('f-status').value=e.status||'draft';
       var d=e.publish_at||e.sort_date;
@@ -394,9 +409,11 @@
 
     function collect(){
       var body={ kind:kind, status:$('f-status').value, title:$('f-title').value };
-      if(isPost()){
+      if(isPress()){
         body.slug=$('f-slug').value;
         body.excerpt=$('f-excerpt').value;
+        body.hero_path=$('f-hero').value;
+        body.link_url=$('f-link').value;
         body.body_html=$('f-body').innerHTML;
         body.publish_at=$('f-date').value||null;
       } else {
@@ -529,7 +546,7 @@
     });
 
     $('f-title').addEventListener('input', function(){
-      if(isPost() && cur && !cur.id && !$('f-slug').value.trim()){
+      if(isPress() && cur && !cur.id && !$('f-slug').value.trim()){
         $('slugPreview').textContent=slugify($('f-title').value);
       }
     });
@@ -567,7 +584,7 @@
         if(!d||!d.signedIn){ location.replace('/bwcc-admin'); return; }
         me=d; $('whoami').textContent=d.username;
         load('interview',false);
-        ['talk','post'].forEach(function(k){
+        ['talk','press'].forEach(function(k){
           fetch('/api/admin/entries?kind='+k,{cache:'no-store'})
             .then(function(r){ return r.ok?r.json():null; })
             .then(function(d2){ if(d2&&!d2.error) $('n-'+k).textContent=(d2.entries||[]).length; })

@@ -16,7 +16,7 @@ import { selectWhere } from "./_shared/supabase.mts";
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: NO_STORE });
 
-const KINDS = new Set(["interview", "talk", "post"]);
+const KINDS = new Set(["interview", "talk", "press"]);
 
 export default async (req: Request, _ctx: Context) => {
   if (req.method !== "GET") return json(405, { error: "Method not allowed" });
@@ -33,11 +33,11 @@ export default async (req: Request, _ctx: Context) => {
   const trashFilter = wantTrash ? "deleted_at=not.is.null" : "deleted_at=is.null";
 
   try {
-    if (kind === "post") {
+    if (kind === "press") {
       const rows = await selectWhere(
-        "cms_posts",
+        "cms_press",
         `${trashFilter}&order=${wantTrash ? "deleted_at.desc" : "publish_at.desc.nullslast,created_at.desc"}`,
-        "id,slug,title,excerpt,status,publish_at,updated_at,updated_by,deleted_at,deleted_by"
+        "id,slug,title,excerpt,hero_path,link_url,status,publish_at,updated_at,updated_by,deleted_at,deleted_by"
       );
       return json(200, { kind, trash: wantTrash, entries: rows });
     }

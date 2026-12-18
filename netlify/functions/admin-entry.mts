@@ -19,10 +19,10 @@ const EPISODE_KINDS = new Set(["interview", "talk"]);
 const STATUSES = new Set(["draft", "published"]);
 const MAX_LINKS = 8;
 
-type Kind = "interview" | "talk" | "post";
+type Kind = "interview" | "talk" | "press";
 
 function tableFor(kind: Kind) {
-  return kind === "post" ? "cms_posts" : "cms_episodes";
+  return kind === "press" ? "cms_press" : "cms_episodes";
 }
 
 /** Clean the episode buttons. Anything unusable is dropped silently. */
@@ -44,7 +44,7 @@ async function uniqueSlug(desired: string, ignoreId?: string): Promise<string> {
   for (let n = 1; n < 50; n++) {
     const candidate = n === 1 ? base : `${base}-${n}`;
     const rows = await selectWhere<{ id: string }>(
-      "cms_posts",
+      "cms_press",
       `slug=eq.${encodeURIComponent(candidate)}&deleted_at=is.null`,
       "id"
     );
@@ -57,7 +57,7 @@ async function uniqueSlug(desired: string, ignoreId?: string): Promise<string> {
 
 /** Build the row from a payload, for either kind. */
 async function buildRow(kind: Kind, body: any, actor: string, existingId?: string) {
-  if (kind === "post") {
+  if (kind === "press") {
     const title = sanitiseText(body?.title ?? "", 300) || "Untitled";
     const desired = sanitiseText(body?.slug ?? "", 100) || slugify(title);
     return {
@@ -66,6 +66,7 @@ async function buildRow(kind: Kind, body: any, actor: string, existingId?: strin
       excerpt: sanitiseText(body?.excerpt ?? "", 500) || null,
       body_html: sanitiseHtml(body?.body_html ?? ""),
       hero_path: sanitiseText(body?.hero_path ?? "", 300) || null,
+      link_url: sanitiseLinkUrl(body?.link_url ?? "") || sanitiseText(body?.link_url ?? "", 300).replace(/[^\/\-a-zA-Z0-9_.]/g, "") || null,
       status: STATUSES.has(body?.status) ? body.status : "draft",
       publish_at: body?.publish_at ? new Date(body.publish_at).toISOString() : null,
       updated_by: actor,
@@ -107,7 +108,7 @@ export default async (req: Request, _ctx: Context) => {
   }
 
   const kind: Kind = body?.kind ?? url.searchParams.get("kind") ?? "";
-  const validKind = kind === "post" || EPISODE_KINDS.has(kind);
+  const validKind = kind === "press" || EPISODE_KINDS.has(kind);
 
   try {
     // ── create ──────────────────────────────────────────────
