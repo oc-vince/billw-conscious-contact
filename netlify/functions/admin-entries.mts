@@ -24,25 +24,31 @@ export default async (req: Request, _ctx: Context) => {
   const admin = await requireAdmin(req);
   if (!admin) return json(401, { error: "Not signed in" });
 
-  const kind = new URL(req.url).searchParams.get("kind") ?? "interview";
+  const params = new URL(req.url).searchParams;
+  const kind = params.get("kind") ?? "interview";
   if (!KINDS.has(kind)) return json(400, { error: "Unknown kind" });
+
+  // The trash is a separate view, never mixed into the normal lists.
+  const wantTrash = params.get("trash") === "1";
+  const trashFilter = wantTrash ? "deleted_at=not.is.null" : "deleted_at=is.null";
 
   try {
     if (kind === "post") {
       const rows = await selectWhere(
         "cms_posts",
-        "order=publish_at.desc.nullslast,created_at.desc",
-        "id,slug,title,excerpt,status,publish_at,updated_at,updated_by"
+        `${trashFilter}&order=${wantTrash ? "deleted_at.desc" : "publish_at.desc.nullslast,created_at.desc"}`,
+        "id,slug,title,excerpt,status,publish_at,updated_at,updated_by,deleted_at,deleted_by"
       );
-      return json(200, { kind, entries: rows });
+      return json(200, { kind, trash: wantTrash, entries: rows });
     }
 
     const rows = await selectWhere(
       "cms_episodes",
-      `collection=eq.${encodeURIComponent(kind)}&order=sort_date.desc.nullslast,created_at.desc`,
-      "id,collection,group_name,title,show_name,duration,summary,links,sort_date,status,updated_at,updated_by"
+      `collection=eq.${encodeURIComponent(kind)}&${trashFilter}` +
+        `&order=${wantTrash ? "deleted_at.desc" : "sort_date.desc.nullslast,created_at.desc"}`,
+      "id,collection,group_name,title,show_name,duration,summary,links,sort_date,status,updated_at,updated_by,deleted_at,deleted_by"
     );
-    return json(200, { kind, entries: rows });
+    return json(200, { kind, trash: wantTrash, entries: rows });
   } catch (err: any) {
     console.error("admin-entries failed:", err?.message ?? err);
     return json(502, { error: "Could not load entries" });
