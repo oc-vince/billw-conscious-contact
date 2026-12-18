@@ -342,7 +342,12 @@
       $('f-excerpt').value = e.excerpt || '';
       $('f-link').value = e.link_url || '';
       $('f-status').value = e.status || 'draft';
-      $('f-date').value = e.publish_at ? String(e.publish_at).slice(0, 10) : '';
+      // A new entry starts dated today, so the publish date is something
+      // you change rather than something you have to remember. Leaving it
+      // blank would push the article to the bottom of the press list.
+      $('f-date').value = e.publish_at
+        ? String(e.publish_at).slice(0, 10)
+        : (e.id ? '' : new Date().toISOString().slice(0, 10));
       $('f-media').checked = e.include_media_contact !== false;
       setHero(e.hero_path || '');
       editor.set(e.body_html || '');

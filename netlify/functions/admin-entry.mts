@@ -85,6 +85,17 @@ async function buildRow(kind: Kind, body: any, actor: string, existingId?: strin
     // which means "the editor really did clear it".
     const bodyGiven = body != null && Object.prototype.hasOwnProperty.call(body, "body_html");
 
+    const status = STATUSES.has(body?.status) ? body.status : "draft";
+
+    // Publishing stamps the date when none was chosen.
+    //
+    // Without this an article published with the date field left empty
+    // sorts below every dated one on /press — so a brand-new release
+    // lands at the bottom of the list, undated, looking like nothing
+    // happened. A draft keeps its empty date; only publishing stamps.
+    let publishAt = body?.publish_at ? new Date(body.publish_at).toISOString() : null;
+    if (status === "published" && !publishAt) publishAt = new Date().toISOString();
+
     return {
       ...(bodyGiven ? { body_html: sanitiseArticleHtml(body.body_html ?? "") } : {}),
       title,
@@ -93,8 +104,8 @@ async function buildRow(kind: Kind, body: any, actor: string, existingId?: strin
       include_media_contact: body?.include_media_contact !== false,
       hero_path: sanitiseText(body?.hero_path ?? "", 300) || null,
       link_url: sanitiseLinkUrl(body?.link_url ?? "") || sanitiseText(body?.link_url ?? "", 300).replace(/[^\/\-a-zA-Z0-9_.]/g, "") || null,
-      status: STATUSES.has(body?.status) ? body.status : "draft",
-      publish_at: body?.publish_at ? new Date(body.publish_at).toISOString() : null,
+      status,
+      publish_at: publishAt,
       updated_by: actor,
     };
   }
