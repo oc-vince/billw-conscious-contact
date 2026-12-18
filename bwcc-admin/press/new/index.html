@@ -48,6 +48,24 @@
 
     .trash-btn { display:inline-flex; align-items:center; gap:.45rem; }
 
+    /* ── published lightbox ──────────────────────────────────── */
+    .lb { position:fixed; inset:0; z-index:100; display:flex;
+          align-items:center; justify-content:center; padding:1.5rem;
+          background:rgba(5,5,5,.78); backdrop-filter:blur(3px); }
+    .lb-card { width:100%; max-width:460px; text-align:center;
+               background:var(--panel); border:1px solid var(--gold);
+               padding:2.4rem 2rem 1.8rem; }
+    .lb-mark { width:52px; height:52px; margin:0 auto 1.2rem; border-radius:50%;
+               display:flex; align-items:center; justify-content:center;
+               color:#0a0a0a;
+               background:linear-gradient(135deg,var(--gold-dark),var(--gold) 50%,var(--gold-light)); }
+    .lb-head { margin:0 0 .6rem; font-family:Cinzel,Georgia,serif; font-size:1.3rem;
+               letter-spacing:.12em; text-transform:uppercase; color:var(--gold); font-weight:500; }
+    .lb-body { margin:0 0 1rem; font-size:.92rem; color:rgba(245,240,230,.8); line-height:1.6; }
+    .lb-url { margin:0 0 1.6rem; font-size:.8rem; word-break:break-all; }
+    .lb-url a { color:var(--gold); text-decoration:none; border-bottom:1px solid rgba(201,168,76,.4); }
+    .lb-actions { display:flex; gap:.5rem; flex-wrap:wrap; justify-content:center; }
+
     .confirm { padding:.8rem 1rem; border-top:1px solid rgba(224,138,132,.3);
                background:rgba(224,138,132,.06); display:grid; gap:.6rem; font-size:.8rem; }
     .saving { font-size:.7rem; color:var(--muted); }
@@ -214,6 +232,27 @@
     </aside>
   </div>
 
+  <!-- Shown after a successful publish, so there is a clear moment that
+       says the article is live and where to find it. -->
+  <div class="lb" id="pubBox" hidden>
+    <div class="lb-card" role="dialog" aria-modal="true" aria-labelledby="pubHead" aria-describedby="pubBody">
+      <div class="lb-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" focusable="false">
+          <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round" d="M20 6 9 17l-5-5"/>
+        </svg>
+      </div>
+      <h2 class="lb-head" id="pubHead">Published</h2>
+      <p class="lb-body" id="pubBody"></p>
+      <p class="lb-url"><a id="pubLink" href="#" target="_blank" rel="noopener"></a></p>
+      <div class="lb-actions">
+        <a class="btn pri" id="pubView" href="#" target="_blank" rel="noopener">View the article</a>
+        <button class="btn" type="button" id="pubCopy">Copy link</button>
+        <button class="btn" type="button" id="pubClose">Done</button>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="bodyPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
   <input type="file" id="heroPicker" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
 
@@ -355,7 +394,9 @@
         }
         fill(saved);
         $('savedNote').textContent = 'Saved just now';
-        toast(publishing ? 'Published' : 'Saved');
+        // Publishing gets the lightbox instead; a toast as well would be
+        // two notices for one action.
+        if (!publishing) toast('Saved');
         return saved;
       }).catch(function () {
         busy(false);
@@ -365,8 +406,67 @@
       });
     }
 
+    /* ── published lightbox ─────────────────────────────────────
+     * Only ever opened after the server has confirmed the save, so it
+     * can never claim something is live that isn't.
+     */
+    var lastFocus = null;
+
+    function showPublished(saved) {
+      var url = 'https://billwconsciouscontact.com/press/' + saved.slug;
+      var scheduled = saved.publish_at && new Date(saved.publish_at).getTime() > Date.now();
+
+      $('pubHead').textContent = scheduled ? 'Scheduled' : 'Published';
+      $('pubBody').textContent = scheduled
+        // A future publish date means it is saved but not yet visible.
+        // Saying "Published" here would be untrue.
+        ? '“' + (saved.title || 'Untitled') + '” will go live on ' +
+          new Date(saved.publish_at).toLocaleDateString(undefined, {
+            day: 'numeric', month: 'long', year: 'numeric'
+          }) + '. Until then only you can see it.'
+        : '“' + (saved.title || 'Untitled') + '” is now live on the site.';
+
+      $('pubLink').textContent = url;
+      $('pubLink').href = url;
+      $('pubView').href = scheduled ? '/api/admin/preview?id=' + encodeURIComponent(saved.id) : url;
+      $('pubView').textContent = scheduled ? 'Preview it' : 'View the article';
+      $('pubCopy').textContent = 'Copy link';
+
+      lastFocus = document.activeElement;
+      $('pubBox').hidden = false;
+      $('pubClose').focus();
+    }
+
+    function closePublished() {
+      $('pubBox').hidden = true;
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    $('pubClose').addEventListener('click', closePublished);
+    // Clicking the backdrop closes; clicking inside the card does not.
+    $('pubBox').addEventListener('click', function (ev) {
+      if (ev.target === $('pubBox')) closePublished();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !$('pubBox').hidden) closePublished();
+    });
+
+    $('pubCopy').addEventListener('click', function () {
+      var url = $('pubLink').href;
+      var done = function () { $('pubCopy').textContent = 'Copied'; };
+      // The clipboard API needs a secure context and permission; if it
+      // refuses, fall back rather than leaving the button doing nothing.
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, function () { toast('Press Ctrl+C to copy: ' + url); });
+      } else {
+        toast('Copy this link: ' + url);
+      }
+    });
+
     $('saveBtn').addEventListener('click', function () { save(false); });
-    $('publishBtn').addEventListener('click', function () { save(true); });
+    $('publishBtn').addEventListener('click', function () {
+      save(true).then(function (saved) { if (saved) showPublished(saved); });
+    });
 
     // Preview always saves first, so what opens is what is stored rather
     // than a half-written guess at it.
