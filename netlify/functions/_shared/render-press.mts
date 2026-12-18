@@ -289,9 +289,6 @@ ${NAV}
   <section class="section-pad" style="background: var(--black-light);">
     <div class="container">
       <div class="press-release">
-        <div class="reveal" style="text-align:center;margin-bottom:3rem;">
-          <div class="press-badge">For Immediate Release</div>
-        </div>
         ${row.excerpt ? `<div class="reveal" style="text-align:center;"><p class="press-subhead">${h(row.excerpt)}</p></div><hr class="press-rule">` : ""}
         <div class="press-body reveal">${body}</div>
         <div class="press-end-mark reveal"># # #</div>
