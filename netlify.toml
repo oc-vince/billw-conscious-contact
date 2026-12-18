@@ -1,3 +1,22 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+
+[build.environment]
+  # ── Why SUPABASE_URL is exempt from the secrets scan ──────────────
+  # Netlify's scanner fails a build when the VALUE of any environment
+  # variable appears in the deployed output. _headers contains the
+  # Supabase project URL in the admin panel's Content-Security-Policy,
+  # because uploaded press images are served from that origin and the
+  # browser will not render them otherwise.
+  #
+  # That URL is not a secret. It is the public API endpoint: every
+  # request a browser makes to Supabase carries it, and it appears in
+  # the src of every uploaded image on the site. What protects the data
+  # is deny-all RLS plus the service-role key, which lives only in
+  # Netlify's environment and never reaches a browser.
+  #
+  # Only this one key is exempt. SUPABASE_SERVICE_ROLE_KEY,
+  # STRIPE_SECRET_KEY, SHIPPO_API_TOKEN and the rest are still scanned,
+  # and a build must still fail if one of those ever reaches the output.
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL"

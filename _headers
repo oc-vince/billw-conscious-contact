@@ -1,3 +1,11 @@
+# Note: the Content-Security-Policy lines below name the Supabase project
+# origin, because uploaded press images are served from it and the browser
+# will not render them otherwise. Netlify's secrets scanner flags that as
+# the value of SUPABASE_URL; netlify.toml exempts that one key and explains
+# why. Keep the exact host here rather than a https://*.supabase.co
+# wildcard, which would let any Supabase project serve images into the
+# admin panel.
+
 # ── Admin dashboard ──────────────────────────────────────────────
 # An admin panel is the highest-value target on the site, so it gets
 # stricter headers than the public pages.
